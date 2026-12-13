@@ -42,7 +42,7 @@ final class DocumentNote {
     public function search(string $userId, string $query): array {
         $like = '%' . $query . '%';
         return $this->db->query(
-            'SELECT n.id, n.document_id, n.page_number, n.title, n.content, n.created_at, d.title AS document_title FROM document_notes n JOIN documents d ON d.id = n.document_id WHERE n.user_id = ? AND (n.title LIKE ? OR n.content LIKE ?) ORDER BY n.updated_at DESC LIMIT 50',
+            'SELECT n.id, n.document_id, n.page_number, n.title, n.content, n.created_at, d.title AS document_title FROM document_notes n JOIN documents d ON d.id = n.document_id WHERE n.user_id = ? AND (n.title ILIKE ? OR n.content ILIKE ?) ORDER BY n.updated_at DESC LIMIT 50',
             [$userId, $like, $like]
         )->fetchAll();
     }

@@ -28,22 +28,22 @@ final class Admin {
         [$start,$end]=$this->dateRange($from,$to,36500);
         $totals=$this->db->query('SELECT
           (SELECT COUNT(*) FROM users) users,
-          (SELECT COUNT(DISTINCT user_id) FROM user_active_tabs WHERE updated_at>=UTC_TIMESTAMP(3)-INTERVAL 5 MINUTE) activeNow,
+          (SELECT COUNT(DISTINCT user_id) FROM user_active_tabs WHERE updated_at>=CURRENT_TIMESTAMP-INTERVAL \'5 minutes\') AS "activeNow",
           (SELECT COUNT(*) FROM decks WHERE deleted_at IS NULL) decks,
           (SELECT COUNT(*) FROM documents) documents,
-          (SELECT COALESCE(SUM(size_bytes),0) FROM documents) storageBytes,
-          (SELECT COUNT(*) FROM arena_sessions) arenaSessions')->fetch();
+          (SELECT COALESCE(SUM(size_bytes),0) FROM documents) AS "storageBytes",
+          (SELECT COUNT(*) FROM arena_sessions) AS "arenaSessions"')->fetch();
         if($end<=$websiteStartDate.' 00:00:00'){
             $period=array_fill_keys(['newUsers','activeUsers','newDecks','uploads','sessions','completedSessions'],0);
             return ['from'=>substr($start,0,10),'to'=>gmdate('Y-m-d',strtotime($end.' UTC')-86400),'startDate'=>$websiteStartDate,'beforeLaunch'=>true,'totals'=>array_map('intval',$totals),'period'=>$period,'days'=>[]];
         }
         $period=$this->db->query('SELECT
-          (SELECT COUNT(*) FROM users WHERE created_at>=? AND created_at<?) newUsers,
-          (SELECT COUNT(DISTINCT user_id) FROM study_activity WHERE created_at>=? AND created_at<?) activeUsers,
-          (SELECT COUNT(*) FROM decks WHERE deleted_at IS NULL AND created_at>=? AND created_at<?) newDecks,
+          (SELECT COUNT(*) FROM users WHERE created_at>=? AND created_at<?) AS "newUsers",
+          (SELECT COUNT(DISTINCT user_id) FROM study_activity WHERE created_at>=? AND created_at<?) AS "activeUsers",
+          (SELECT COUNT(*) FROM decks WHERE deleted_at IS NULL AND created_at>=? AND created_at<?) AS "newDecks",
           (SELECT COUNT(*) FROM documents WHERE created_at>=? AND created_at<?) uploads,
           (SELECT COUNT(*) FROM arena_sessions WHERE started_at>=? AND started_at<?) sessions,
-          (SELECT COUNT(*) FROM arena_sessions WHERE started_at>=? AND started_at<? AND status=\'completed\') completedSessions',[$start,$end,$start,$end,$start,$end,$start,$end,$start,$end,$start,$end])->fetch();
+          (SELECT COUNT(*) FROM arena_sessions WHERE started_at>=? AND started_at<? AND status=\'completed\') AS "completedSessions"',[$start,$end,$start,$end,$start,$end,$start,$end,$start,$end,$start,$end])->fetch();
         $series=[];
         foreach([
             ['study_activity','created_at','activeUsers','COUNT(DISTINCT user_id)'],

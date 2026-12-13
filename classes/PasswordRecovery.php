@@ -10,7 +10,7 @@ final class PasswordRecovery {
             $user=$this->db->query('SELECT id,email FROM users WHERE email=? FOR UPDATE',[$email])->fetch();
             if(!$user)return null;
 
-            $this->db->query('UPDATE password_reset_tokens SET used_at=UTC_TIMESTAMP(3) WHERE user_id=? AND used_at IS NULL',[$user['id']]);
+            $this->db->query('UPDATE password_reset_tokens SET used_at=CURRENT_TIMESTAMP WHERE user_id=? AND used_at IS NULL',[$user['id']]);
             $token=bin2hex(random_bytes(32));
             $this->db->query('INSERT INTO password_reset_tokens (user_id,token_hash,expires_at) VALUES (?,?,?)',[
                 $user['id'],hash('sha256',$token),gmdate('Y-m-d H:i:s',time()+1800)
@@ -20,7 +20,7 @@ final class PasswordRecovery {
     }
 
     public function revoke(string $token): void {
-        $this->db->query('UPDATE password_reset_tokens SET used_at=UTC_TIMESTAMP(3) WHERE token_hash=? AND used_at IS NULL',[hash('sha256',$token)]);
+        $this->db->query('UPDATE password_reset_tokens SET used_at=CURRENT_TIMESTAMP WHERE token_hash=? AND used_at IS NULL',[hash('sha256',$token)]);
     }
 
     /** Checks a reset link before showing the password form without consuming it. */
@@ -45,7 +45,7 @@ final class PasswordRecovery {
             if(strtotime($row['expires_at'].' UTC')<=time())fail(422,'This reset link has expired. Request a new password reset link.');
             if(password_verify($newPassword,(string)$user['password_hash']))fail(422,'You cannot reuse your current password. Choose a new password.');
 
-            $used=$this->db->query('UPDATE password_reset_tokens SET used_at=UTC_TIMESTAMP(3) WHERE id=? AND used_at IS NULL AND expires_at>UTC_TIMESTAMP(3)',[$row['id']]);
+            $used=$this->db->query('UPDATE password_reset_tokens SET used_at=CURRENT_TIMESTAMP WHERE id=? AND used_at IS NULL AND expires_at>CURRENT_TIMESTAMP',[$row['id']]);
             if($used->rowCount()!==1)fail(422,'This reset link has expired or has already been used. Request a new link.');
             $this->users->setPassword($row['user_id'],$passwordHash);
         });

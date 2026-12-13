@@ -6,7 +6,7 @@ final class DocumentPage {
 
     public function store(string $documentId, int $pageNumber, string $text): void {
         $this->db->query(
-            'INSERT INTO document_pages (document_id, page_number, page_text) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE page_text = VALUES(page_text)',
+            'INSERT INTO document_pages (document_id, page_number, page_text) VALUES (?, ?, ?) ON CONFLICT (document_id,page_number) DO UPDATE SET page_text=EXCLUDED.page_text',
             [$documentId, $pageNumber, $text]
         );
     }
@@ -40,7 +40,7 @@ final class DocumentPage {
     public function search(string $documentId, string $query): array {
         $like = '%' . $query . '%';
         return $this->db->query(
-            'SELECT page_number, page_text FROM document_pages WHERE document_id = ? AND page_text LIKE ? ORDER BY page_number',
+            'SELECT page_number, page_text FROM document_pages WHERE document_id = ? AND page_text ILIKE ? ORDER BY page_number',
             [$documentId, $like]
         )->fetchAll();
     }

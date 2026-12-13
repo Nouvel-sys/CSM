@@ -11,6 +11,7 @@ mailer/.env
 /node_modules/
 /.vercel/
 storage/
+/database/imports/
 test-results/
 __pycache__/
 *.log

@@ -10,12 +10,13 @@ final class Database {
             PDO::ATTR_EMULATE_PREPARES=>false,
         ];
         $sslCa=getenv('MYSQL_SSL_CA');
-        if(is_string($sslCa)&&$sslCa!==''&&defined('PDO::MYSQL_ATTR_SSL_CA')){
+        if(str_starts_with((string)$config['dsn'],'mysql:')&&is_string($sslCa)&&$sslCa!==''&&defined('PDO::MYSQL_ATTR_SSL_CA')){
             $options[PDO::MYSQL_ATTR_SSL_CA]=$sslCa;
             if(defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT'))$options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT]=true;
         }
         $this->connection=new PDO($config['dsn'],$config['user'],$config['password'],$options);
-        $this->connection->exec("SET time_zone = '+00:00'");
+        if(str_starts_with((string)$config['dsn'],'pgsql:'))$this->connection->exec("SET TIME ZONE 'UTC'");
+        elseif(str_starts_with((string)$config['dsn'],'mysql:'))$this->connection->exec("SET time_zone = '+00:00'");
     }
     public function getConnection(): PDO { return $this->connection; }
     public function query(string $sql,array $params=[]): PDOStatement {

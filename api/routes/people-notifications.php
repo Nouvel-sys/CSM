@@ -75,8 +75,7 @@ if ($route === 'people/deck/report' && $method === 'POST') {
         fail(409, 'You already have an open report for this deck.');
     }
     $db->beginTransaction();
-    query('INSERT INTO deck_reports(deck_id,flagged_by_user_id,reason) VALUES(?,?,?)', [$deckId, $user, $reason]);
-    $reportId = (int)$db->lastInsertId();
+    $reportId = (int)query('INSERT INTO deck_reports(deck_id,flagged_by_user_id,reason) VALUES(?,?,?) RETURNING id', [$deckId, $user, $reason])->fetchColumn();
     $staffRecipients = query("SELECT id FROM users WHERE role IN ('admin','superadmin') AND banned_at IS NULL")->fetchAll();
     foreach ($staffRecipients as $recipient) {
         notify_user((string)$recipient['id'], 'deck_report_received', 'Deck reported', 'A public deck was reported and is waiting in the review queue.', (string)$deckId);
@@ -89,7 +88,7 @@ if ($route === 'people/deck/report' && $method === 'POST') {
 // Notifications
 if ($route === 'notifications' && $method === 'GET') {
     $items = query(
-        'SELECT id,notification_type type,title,message,read_at readAt,created_at createdAt,deck_id deckId FROM user_notifications WHERE user_id=? ORDER BY created_at DESC,id DESC LIMIT 50',
+        'SELECT id,notification_type AS type,title,message,read_at AS "readAt",created_at AS "createdAt",deck_id AS "deckId" FROM user_notifications WHERE user_id=? ORDER BY created_at DESC,id DESC LIMIT 50',
         [$user]
     )->fetchAll();
     $unread = (int)query('SELECT COUNT(*) FROM user_notifications WHERE user_id=? AND read_at IS NULL', [$user])->fetchColumn();
@@ -108,11 +107,11 @@ if ($route === 'notifications/read' && $method === 'PATCH') {
         if (!is_int($data['id']) || $data['id'] < 1) {
             fail(422, 'Invalid notification id.');
         }
-        query('UPDATE user_notifications SET read_at=UTC_TIMESTAMP(3) WHERE id=? AND user_id=? AND read_at IS NULL', [$data['id'], $user]);
+        query('UPDATE user_notifications SET read_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=? AND read_at IS NULL', [$data['id'], $user]);
     } elseif (($data['type'] ?? null) === 'deck_report_received') {
-        query("UPDATE user_notifications SET read_at=UTC_TIMESTAMP(3) WHERE user_id=? AND notification_type='deck_report_received' AND read_at IS NULL", [$user]);
+        query("UPDATE user_notifications SET read_at=CURRENT_TIMESTAMP WHERE user_id=? AND notification_type='deck_report_received' AND read_at IS NULL", [$user]);
     } else {
-        query('UPDATE user_notifications SET read_at=UTC_TIMESTAMP(3) WHERE user_id=? AND read_at IS NULL', [$user]);
+        query('UPDATE user_notifications SET read_at=CURRENT_TIMESTAMP WHERE user_id=? AND read_at IS NULL', [$user]);
     }
     respond(['ok' => true]);
 }

@@ -52,7 +52,7 @@ if ($route === 'highlights') {
 
     if ($method === 'GET') {
         $rows = query(
-            'SELECT id,note_text text,page_number page,color,purpose,selection_json,card_id cardId FROM highlights WHERE document_id=? ORDER BY page_number,created_at',
+            'SELECT id,note_text AS text,page_number AS page,color,purpose,selection_json,card_id AS "cardId" FROM highlights WHERE document_id=? ORDER BY page_number,created_at',
             [$doc['id']]
         )->fetchAll();
         foreach ($rows as &$row) {

@@ -57,14 +57,14 @@ if ($route === 'account/export' && $method === 'GET') {
     $data['highlights'] = [];
     $data['arenaHistory'] = [];
     $data['activities'] = query(
-        'SELECT id,deck_id deckId,material,mode,screen,status,accuracy,created_at FROM study_activity WHERE user_id=? ORDER BY created_at DESC',
+        'SELECT id,deck_id AS "deckId",material,mode,screen,status,accuracy,created_at FROM study_activity WHERE user_id=? ORDER BY created_at DESC',
         [$user]
     )->fetchAll();
 
     foreach ($data['decks'] as $deck) {
         foreach ($deck['documents'] as $doc) {
             $data['highlights'][$doc['id']] = query(
-                'SELECT id,page_number,note_text,color,purpose,selection_json,card_id cardId,created_at FROM highlights WHERE document_id=?',
+                'SELECT id,page_number,note_text,color,purpose,selection_json,card_id AS "cardId",created_at FROM highlights WHERE document_id=?',
                 [$doc['id']]
             )->fetchAll();
         }

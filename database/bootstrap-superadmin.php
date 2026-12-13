@@ -7,12 +7,11 @@ $login=trim((string)$argv[1]);
 if($login===''||strlen($login)>254){fwrite(STDERR,"Provide an existing username or email address.\n");exit(2);}
 $config=require dirname(__DIR__).'/server/config.local.php';
 try{$pdo=new PDO($config['dsn'],$config['user'],$config['password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);}
-catch(Throwable $error){fwrite(STDERR,"Could not connect to MySQL; check server/config.local.php.\n");exit(1);}
-$locked=(int)$pdo->query("SELECT GET_LOCK('csm-first-superadmin',10)")->fetchColumn();
-if($locked!==1){fwrite(STDERR,"Could not acquire the one-time superadmin setup lock. Try again.\n");exit(1);}
+catch(Throwable $error){fwrite(STDERR,"Could not connect to PostgreSQL; check server/config.local.php.\n");exit(1);}
 try{
     $pdo->beginTransaction();
-    // GET_LOCK serializes bootstrap invocations while the account table is inspected.
+    // Transaction-scoped advisory lock serializes first-superadmin setup attempts.
+    $pdo->query("SELECT pg_advisory_xact_lock(hashtext('csm-first-superadmin'))");
     $existing=(int)$pdo->query("SELECT COUNT(*) FROM users WHERE role='superadmin'")->fetchColumn();
     if($existing>0){$pdo->rollBack();fwrite(STDERR,"A superadmin already exists; this bootstrap command cannot be reused.\n");exit(1);}
     $find=$pdo->prepare('SELECT id,username,role FROM users WHERE username=? OR email=? LIMIT 1 FOR UPDATE');
@@ -28,4 +27,3 @@ try{
     $pdo->commit();
     fwrite(STDOUT,"@{$account['username']} is now the initial superadmin. Sign out and back in to refresh the role in the interface.\n");
 }catch(Throwable $error){if($pdo->inTransaction())$pdo->rollBack();fwrite(STDERR,"Could not initialize the superadmin account. No password or credential data was changed.\n");exit(1);}
-finally{$pdo->query("SELECT RELEASE_LOCK('csm-first-superadmin')");}

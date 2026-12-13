@@ -7,8 +7,8 @@ RUN npm run build && npm prune --omit=dev
 
 FROM php:8.3-apache-bookworm
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libonig-dev \
-    && docker-php-ext-install pdo_mysql mbstring \
+    && apt-get install -y --no-install-recommends libonig-dev libpq-dev \
+    && docker-php-ext-install pdo_pgsql mbstring \
     && a2enmod rewrite headers \
     && rm -rf /var/lib/apt/lists/*
 RUN printf 'upload_max_filesize=4M\npost_max_size=4.2M\nmax_file_uploads=1\nmemory_limit=256M\nmax_execution_time=60\n' > /usr/local/etc/php/conf.d/csm-vercel.ini

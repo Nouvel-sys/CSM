@@ -112,7 +112,7 @@ function handle_learning_workspace_routes(string $route, string $method, string 
                 }
             }
 
-            $query = 'UPDATE documents SET text_extracted = TRUE, processing_status = "ready"';
+            $query = "UPDATE documents SET text_extracted = TRUE, processing_status = 'ready'";
             $params = [];
             if ($pageCount > 0) {
                 $query .= ', page_count = ?';

@@ -110,7 +110,7 @@ if (in_array($route, ['auth/register', 'auth/login'], true) && $method === 'POST
     $now = time();
 
     query(
-        'INSERT INTO auth_attempts (bucket,attempts,window_start) VALUES (?,1,?) ON DUPLICATE KEY UPDATE attempts=IF(window_start<?,1,attempts+1),window_start=IF(window_start<?,VALUES(window_start),window_start)',
+        'INSERT INTO auth_attempts (bucket,attempts,window_start) VALUES (?,1,?) ON CONFLICT (bucket) DO UPDATE SET attempts=CASE WHEN auth_attempts.window_start<=? THEN 1 ELSE auth_attempts.attempts+1 END,window_start=CASE WHEN auth_attempts.window_start<=? THEN EXCLUDED.window_start ELSE auth_attempts.window_start END',
         [$bucket, $now, $now - 900, $now - 900]
     );
 
@@ -172,7 +172,7 @@ if (in_array($route, ['auth/register', 'auth/login'], true) && $method === 'POST
         try {
             $users->register(uid(), $username, $normalizedEmail, password_hash($pass, PASSWORD_DEFAULT), $firstName, $middleName !== '' ? $middleName : null, $lastName);
         } catch (PDOException $e) {
-            if ($e->getCode() === '23000') {
+            if (in_array((string)$e->getCode(), ['23000','23505'], true)) {
                 fail(409, 'That username or email is already registered.');
             }
             throw $e;
@@ -200,7 +200,7 @@ if (in_array($route, ['auth/register', 'auth/login'], true) && $method === 'POST
         $attempts = (int)query('SELECT attempts FROM auth_attempts WHERE bucket=?', [$accountBucket])->fetchColumn();
         if ($row && !$withinLimit) {
             query(
-                'UPDATE users SET locked_until=DATE_ADD(UTC_TIMESTAMP(3),INTERVAL 30 MINUTE) WHERE id=? AND (locked_until IS NULL OR locked_until<=UTC_TIMESTAMP(3))',
+                "UPDATE users SET locked_until=CURRENT_TIMESTAMP + INTERVAL '30 minutes' WHERE id=? AND (locked_until IS NULL OR locked_until<=CURRENT_TIMESTAMP)",
                 [$row['id']]
             );
             audit_event(null, 'account_locked', $row['id'], ['reason' => 'failed_login_threshold']);
@@ -227,7 +227,7 @@ if (in_array($route, ['auth/register', 'auth/login'], true) && $method === 'POST
     $newAuthVersion = (int)query('SELECT auth_version FROM users WHERE id=?', [$row['id']])->fetchColumn();
 
     query(
-        'INSERT INTO user_active_tabs(user_id,browser_hash,active_tab_hash) VALUES(?,?,?) ON DUPLICATE KEY UPDATE active_tab_hash=VALUES(active_tab_hash),updated_at=UTC_TIMESTAMP(3)',
+        'INSERT INTO user_active_tabs(user_id,browser_hash,active_tab_hash) VALUES(?,?,?) ON CONFLICT (user_id,browser_hash) DO UPDATE SET active_tab_hash=EXCLUDED.active_tab_hash,updated_at=CURRENT_TIMESTAMP',
         [$row['id'], $browserHash, $tabHash]
     );
     query('DELETE FROM auth_attempts WHERE bucket IN (?,?)', [$bucket, $accountBucket]);

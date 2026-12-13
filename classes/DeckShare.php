@@ -26,7 +26,7 @@ final class DeckShare {
         $existing = $this->db->query("SELECT * FROM deck_shares WHERE deck_id=?", [$deckId])->fetch();
         if ($existing) {
             if (!(bool)$existing['is_active']) {
-                $this->db->query("UPDATE deck_shares SET is_active=1 WHERE id=?", [$existing['id']]);
+                $this->db->query("UPDATE deck_shares SET is_active=TRUE WHERE id=?", [$existing['id']]);
                 $existing['is_active'] = 1;
             }
             return $existing;
@@ -35,7 +35,7 @@ final class DeckShare {
         $id = uid();
         $token = bin2hex(random_bytes(32));
         $this->db->query(
-            "INSERT INTO deck_shares (id, deck_id, share_token, is_active) VALUES (?, ?, ?, 1)",
+            "INSERT INTO deck_shares (id, deck_id, share_token, is_active) VALUES (?, ?, ?, TRUE)",
             [$id, $deckId, $token]
         );
         return [
@@ -53,8 +53,8 @@ final class DeckShare {
         if (!$share) {
             fail(404, 'Share link not found.');
         }
-        $this->db->query("UPDATE deck_shares SET is_active=? WHERE id=?", [(int)$active, $share['id']]);
-        $share['is_active'] = (int)$active;
+        $this->db->query("UPDATE deck_shares SET is_active=? WHERE id=?", [$active, $share['id']]);
+        $share['is_active'] = $active;
         return $share;
     }
 
@@ -70,7 +70,7 @@ final class DeckShare {
         $newToken = bin2hex(random_bytes(32));
         $existing = $this->db->query("SELECT * FROM deck_shares WHERE deck_id=?", [$deckId])->fetch();
         if ($existing) {
-            $this->db->query("UPDATE deck_shares SET share_token=?, is_active=1 WHERE id=?", [$newToken, $existing['id']]);
+            $this->db->query("UPDATE deck_shares SET share_token=?, is_active=TRUE WHERE id=?", [$newToken, $existing['id']]);
             $existing['share_token'] = $newToken;
             $existing['is_active'] = 1;
             return $existing;
@@ -78,7 +78,7 @@ final class DeckShare {
 
         $id = uid();
         $this->db->query(
-            "INSERT INTO deck_shares (id, deck_id, share_token, is_active) VALUES (?, ?, ?, 1)",
+            "INSERT INTO deck_shares (id, deck_id, share_token, is_active) VALUES (?, ?, ?, TRUE)",
             [$id, $deckId, $newToken]
         );
         return [

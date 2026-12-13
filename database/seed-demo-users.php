@@ -30,7 +30,7 @@ try {
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     ]);
 } catch (Throwable $error) {
-    fwrite(STDERR, "Could not connect to MySQL. Check that XAMPP MySQL is running and review server/config.local.php.\n");
+    fwrite(STDERR, "Could not connect to PostgreSQL. Check the server/config.local.php connection settings.\n");
     exit(1);
 }
 

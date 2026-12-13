@@ -68,9 +68,9 @@ if (str_starts_with($route, 'admin/')) {
     if ($route === 'admin/users/export' && $method === 'GET') {
         audit_event($user, 'admin_users_exported', null, ['format' => 'csv'], 'system');
         $columns = ['user_id','username','email','display_name','role','account_status','locked_until_utc','active_now','deck_count','pdf_count','created_at_utc','last_active_utc'];
-        $notArchivedSql = '(GREATEST(u.created_at,COALESCE((SELECT MAX(a.created_at) FROM study_activity a WHERE a.user_id=u.id),u.created_at),COALESCE((SELECT MAX(e.created_at) FROM security_events e WHERE e.actor_user_id=u.id OR e.target_user_id=u.id),u.created_at),COALESCE((SELECT MAX(t.updated_at) FROM user_active_tabs t WHERE t.user_id=u.id),u.created_at))>=UTC_TIMESTAMP(3)-INTERVAL 7 DAY OR EXISTS(SELECT 1 FROM user_active_tabs live WHERE live.user_id=u.id AND live.updated_at>=UTC_TIMESTAMP(3)-INTERVAL 5 MINUTE))';
+        $notArchivedSql = '(GREATEST(u.created_at,COALESCE((SELECT MAX(a.created_at) FROM study_activity a WHERE a.user_id=u.id),u.created_at),COALESCE((SELECT MAX(e.created_at) FROM security_events e WHERE e.actor_user_id=u.id OR e.target_user_id=u.id),u.created_at),COALESCE((SELECT MAX(t.updated_at) FROM user_active_tabs t WHERE t.user_id=u.id),u.created_at))>=CURRENT_TIMESTAMP-INTERVAL \'7 days\' OR EXISTS(SELECT 1 FROM user_active_tabs live WHERE live.user_id=u.id AND live.updated_at>=CURRENT_TIMESTAMP-INTERVAL \'5 minutes\'))';
         $sendCsv('co-studymaxx-users.csv', $columns, static function (callable $writeRow) use ($notArchivedSql): void {
-            $statement = query('SELECT u.id,u.username,u.email,COALESCE(p.display_name,u.username) display_name,u.role,CASE WHEN u.locked_until>UTC_TIMESTAMP(3) THEN \'locked\' ELSE \'active\' END account_status,u.locked_until,EXISTS(SELECT 1 FROM user_active_tabs t WHERE t.user_id=u.id AND t.updated_at>=UTC_TIMESTAMP(3)-INTERVAL 5 MINUTE) is_active_now,(SELECT COUNT(*) FROM decks d WHERE d.user_id=u.id AND d.deleted_at IS NULL) deck_count,(SELECT COUNT(*) FROM documents m JOIN decks d ON d.id=m.deck_id WHERE m.user_id=u.id AND d.deleted_at IS NULL) pdf_count,u.created_at,(SELECT MAX(a.created_at) FROM study_activity a WHERE a.user_id=u.id) last_active FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE ' . $notArchivedSql . ' ORDER BY is_active_now DESC,LOWER(u.username) ASC,u.id ASC');
+            $statement = query('SELECT u.id,u.username,u.email,COALESCE(p.display_name,u.username) display_name,u.role,CASE WHEN u.locked_until>CURRENT_TIMESTAMP THEN \'locked\' ELSE \'active\' END account_status,u.locked_until,EXISTS(SELECT 1 FROM user_active_tabs t WHERE t.user_id=u.id AND t.updated_at>=CURRENT_TIMESTAMP-INTERVAL \'5 minutes\') is_active_now,(SELECT COUNT(*) FROM decks d WHERE d.user_id=u.id AND d.deleted_at IS NULL) deck_count,(SELECT COUNT(*) FROM documents m JOIN decks d ON d.id=m.deck_id WHERE m.user_id=u.id AND d.deleted_at IS NULL) pdf_count,u.created_at,(SELECT MAX(a.created_at) FROM study_activity a WHERE a.user_id=u.id) last_active FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE ' . $notArchivedSql . ' ORDER BY is_active_now DESC,LOWER(u.username) ASC,u.id ASC');
             while ($row = $statement->fetch()) {
                 $writeRow([$row['id'],$row['username'],$row['email'],$row['display_name'],$row['role'],$row['account_status'],$row['locked_until'],$row['is_active_now'] ? 'Yes' : 'No',$row['deck_count'],$row['pdf_count'],$row['created_at'],$row['last_active']]);
             }
@@ -89,15 +89,15 @@ if (str_starts_with($route, 'admin/')) {
         $like = '%' . trim($search) . '%';
         $limit = max(1, min(100, (int)($_GET['limit'] ?? 50)));
         $offset = max(0, min(100000, (int)($_GET['offset'] ?? 0)));
-        $notArchivedSql = '(GREATEST(u.created_at,COALESCE((SELECT MAX(a.created_at) FROM study_activity a WHERE a.user_id=u.id),u.created_at),COALESCE((SELECT MAX(e.created_at) FROM security_events e WHERE e.actor_user_id=u.id OR e.target_user_id=u.id),u.created_at),COALESCE((SELECT MAX(t.updated_at) FROM user_active_tabs t WHERE t.user_id=u.id),u.created_at))>=UTC_TIMESTAMP(3)-INTERVAL 7 DAY OR EXISTS(SELECT 1 FROM user_active_tabs live WHERE live.user_id=u.id AND live.updated_at>=UTC_TIMESTAMP(3)-INTERVAL 5 MINUTE))';
-        $userWhere = $notArchivedSql . ' AND (u.username LIKE ? OR u.email LIKE ?)' . ($roleFilter === 'all' ? '' : ' AND u.role=?');
+        $notArchivedSql = '(GREATEST(u.created_at,COALESCE((SELECT MAX(a.created_at) FROM study_activity a WHERE a.user_id=u.id),u.created_at),COALESCE((SELECT MAX(e.created_at) FROM security_events e WHERE e.actor_user_id=u.id OR e.target_user_id=u.id),u.created_at),COALESCE((SELECT MAX(t.updated_at) FROM user_active_tabs t WHERE t.user_id=u.id),u.created_at))>=CURRENT_TIMESTAMP-INTERVAL \'7 days\' OR EXISTS(SELECT 1 FROM user_active_tabs live WHERE live.user_id=u.id AND live.updated_at>=CURRENT_TIMESTAMP-INTERVAL \'5 minutes\'))';
+        $userWhere = $notArchivedSql . ' AND (u.username ILIKE ? OR u.email ILIKE ?)' . ($roleFilter === 'all' ? '' : ' AND u.role=?');
         $userParams = [$like, $like];
         if ($roleFilter !== 'all') {
             $userParams[] = $roleFilter;
         }
         $total = (int)query('SELECT COUNT(*) FROM users u WHERE ' . $userWhere, $userParams)->fetchColumn();
         $rows = query(
-            'SELECT u.id,u.username,u.email,u.role,u.locked_until,u.banned_at,u.ban_reason,u.created_at,EXISTS(SELECT 1 FROM user_active_tabs t WHERE t.user_id=u.id AND t.updated_at>=UTC_TIMESTAMP(3)-INTERVAL 5 MINUTE) is_active_now,COALESCE(p.display_name,u.username) display_name,COALESCE(p.avatar,\'ember\') avatar,(SELECT COUNT(*) FROM decks d WHERE d.user_id=u.id AND d.deleted_at IS NULL) deck_count,(SELECT COUNT(*) FROM documents m JOIN decks d ON d.id=m.deck_id WHERE m.user_id=u.id AND d.deleted_at IS NULL) document_count,(SELECT MAX(a.created_at) FROM study_activity a WHERE a.user_id=u.id) last_active FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE ' . $userWhere . ' ORDER BY is_active_now DESC,LOWER(u.username) ASC,u.id ASC LIMIT ' . $limit . ' OFFSET ' . $offset,
+            'SELECT u.id,u.username,u.email,u.role,u.locked_until,u.banned_at,u.ban_reason,u.created_at,EXISTS(SELECT 1 FROM user_active_tabs t WHERE t.user_id=u.id AND t.updated_at>=CURRENT_TIMESTAMP-INTERVAL \'5 minutes\') AS is_active_now,COALESCE(p.display_name,u.username) AS display_name,COALESCE(p.avatar,\'ember\') AS avatar,(SELECT COUNT(*) FROM decks d WHERE d.user_id=u.id AND d.deleted_at IS NULL) AS deck_count,(SELECT COUNT(*) FROM documents m JOIN decks d ON d.id=m.deck_id WHERE m.user_id=u.id AND d.deleted_at IS NULL) AS document_count,(SELECT MAX(a.created_at) FROM study_activity a WHERE a.user_id=u.id) AS last_active FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE ' . $userWhere . ' ORDER BY is_active_now DESC,LOWER(u.username) ASC,u.id ASC LIMIT ' . $limit . ' OFFSET ' . $offset,
             $userParams
         )->fetchAll();
         $rows = array_map(static function (array $row): array {
@@ -126,11 +126,11 @@ if (str_starts_with($route, 'admin/')) {
         $limit = max(1, min(100, (int)($_GET['limit'] ?? 50)));
         $offset = max(0, (int)($_GET['offset'] ?? 0));
         $total = (int)query(
-            'SELECT COUNT(*) FROM decks d JOIN users u ON u.id=d.user_id WHERE d.deleted_at IS NULL AND d.moderation_status=\'visible\' AND (d.title LIKE ? OR d.subject LIKE ? OR u.username LIKE ?)',
+            'SELECT COUNT(*) FROM decks d JOIN users u ON u.id=d.user_id WHERE d.deleted_at IS NULL AND d.moderation_status=\'visible\' AND (d.title ILIKE ? OR d.subject ILIKE ? OR u.username ILIKE ?)',
             [$like, $like, $like]
         )->fetchColumn();
         $rows = query(
-            'SELECT d.id,d.title,d.subject,d.category,d.moderation_status,d.created_at,d.updated_at,u.username owner,(SELECT COUNT(*) FROM cards c WHERE c.deck_id=d.id) card_count,(SELECT COUNT(*) FROM documents m WHERE m.deck_id=d.id) document_count,(SELECT COUNT(*) FROM deck_reports r WHERE r.deck_id=d.id AND r.status=\'open\') open_reports FROM decks d JOIN users u ON u.id=d.user_id WHERE d.deleted_at IS NULL AND d.moderation_status=\'visible\' AND (d.title LIKE ? OR d.subject LIKE ? OR u.username LIKE ?) ORDER BY d.updated_at DESC LIMIT ' . $limit . ' OFFSET ' . $offset,
+            'SELECT d.id,d.title,d.subject,d.category,d.moderation_status,d.created_at,d.updated_at,u.username AS owner,(SELECT COUNT(*) FROM cards c WHERE c.deck_id=d.id) AS card_count,(SELECT COUNT(*) FROM documents m WHERE m.deck_id=d.id) AS document_count,(SELECT COUNT(*) FROM deck_reports r WHERE r.deck_id=d.id AND r.status=\'open\') AS open_reports FROM decks d JOIN users u ON u.id=d.user_id WHERE d.deleted_at IS NULL AND d.moderation_status=\'visible\' AND (d.title ILIKE ? OR d.subject ILIKE ? OR u.username ILIKE ?) ORDER BY d.updated_at DESC LIMIT ' . $limit . ' OFFSET ' . $offset,
             [$like, $like, $like]
         )->fetchAll();
         respond(['decks' => $rows, 'total' => $total, 'limit' => $limit, 'offset' => $offset]);
@@ -175,7 +175,7 @@ if (str_starts_with($route, 'admin/')) {
         if (!$deck) {
             fail(404, 'Reviewer not found.');
         }
-        $documents = query('SELECT id,title,mime_type mimeType,size_bytes size,created_at uploadedAt FROM documents WHERE deck_id=? ORDER BY created_at DESC,id', [$deckId])->fetchAll();
+        $documents = query('SELECT id,title,mime_type AS "mimeType",size_bytes AS size,created_at AS "uploadedAt" FROM documents WHERE deck_id=? ORDER BY created_at DESC,id', [$deckId])->fetchAll();
         foreach ($documents as &$document) {
             $document['size'] = (int)$document['size'];
             $document['url'] = 'api/index.php?r=admin/documents/file&id=' . rawurlencode((string)$document['id']) . '&tabId=' . rawurlencode((string)request_tab_id()) . '&browserId=' . rawurlencode((string)request_browser_id());
@@ -206,8 +206,7 @@ if (str_starts_with($route, 'admin/')) {
             fail(404, 'Reviewer not found.');
         }
         $db->beginTransaction();
-        query('INSERT INTO deck_reports(deck_id,flagged_by_user_id,reason) VALUES(?,?,?)', [$deckId, $user, $reason]);
-        $reportId = (int)$db->lastInsertId();
+        $reportId = (int)query('INSERT INTO deck_reports(deck_id,flagged_by_user_id,reason) VALUES(?,?,?) RETURNING id', [$deckId, $user, $reason])->fetchColumn();
         $noticeMessage = 'Your deck “' . $deck['title'] . '” was flagged for staff review. Staff note: ' . $reason;
         notify_user((string)$deck['user_id'], 'deck_flagged', 'Your deck was flagged for review', $noticeMessage, $deckId);
         audit_event($user, 'deck_flagged', $deckId, ['reportId' => $reportId], 'deck');
@@ -234,7 +233,7 @@ if (str_starts_with($route, 'admin/')) {
             arena_stop_hidden_deck($deckId);
         }
         query(
-            'INSERT INTO deck_reports(deck_id,flagged_by_user_id,reason,status,moderation_action,moderation_reason,reviewed_by_user_id,reviewed_at) VALUES(?,?,?,\'actioned\',?,?,?,UTC_TIMESTAMP(3))',
+            'INSERT INTO deck_reports(deck_id,flagged_by_user_id,reason,status,moderation_action,moderation_reason,reviewed_by_user_id,reviewed_at) VALUES(?,?,?,\'actioned\',?,?,?,CURRENT_TIMESTAMP)',
             [$deckId, $user, 'Administrative visibility change', $action, $reason, $user]
         );
         $noticeTitle = $action === 'hide' ? 'Deck hidden after staff review' : 'Deck restored after staff review';
@@ -253,7 +252,7 @@ if (str_starts_with($route, 'admin/')) {
         $where = $status === 'all' ? '' : 'WHERE r.status=?';
         $params = $status === 'all' ? [] : [$status];
         $rows = query(
-            'SELECT r.id,r.deck_id deckId,r.reason,r.status,r.moderation_action moderationAction,r.moderation_reason moderationReason,r.created_at,r.reviewed_at,d.title deckTitle,d.subject,d.moderation_status moderationStatus,u.username owner,flagger.username flaggedBy FROM deck_reports r JOIN decks d ON d.id=r.deck_id JOIN users u ON u.id=d.user_id LEFT JOIN users flagger ON flagger.id=r.flagged_by_user_id WHERE d.deleted_at IS NULL' . ($where !== '' ? ' AND ' . substr($where, 6) : '') . ' ORDER BY (r.status=\'open\') DESC,r.created_at DESC LIMIT 100',
+            'SELECT r.id,r.deck_id AS "deckId",r.reason,r.status,r.moderation_action AS "moderationAction",r.moderation_reason AS "moderationReason",r.created_at,r.reviewed_at,d.title AS "deckTitle",d.subject,d.moderation_status AS "moderationStatus",u.username owner,flagger.username AS "flaggedBy" FROM deck_reports r JOIN decks d ON d.id=r.deck_id JOIN users u ON u.id=d.user_id LEFT JOIN users flagger ON flagger.id=r.flagged_by_user_id WHERE d.deleted_at IS NULL' . ($where !== '' ? ' AND ' . substr($where, 6) : '') . ' ORDER BY (r.status=\'open\') DESC,r.created_at DESC LIMIT 100',
             $params
         )->fetchAll();
         respond(['reports' => $rows]);
@@ -288,7 +287,7 @@ if (str_starts_with($route, 'admin/')) {
         }
         $nextStatus = $action === 'hide' ? 'actioned' : 'dismissed';
         query(
-            'UPDATE deck_reports SET status=?,moderation_action=?,moderation_reason=?,reviewed_by_user_id=?,reviewed_at=UTC_TIMESTAMP(3) WHERE id=?',
+            'UPDATE deck_reports SET status=?,moderation_action=?,moderation_reason=?,reviewed_by_user_id=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=?',
             [$nextStatus, $action === 'hide' ? 'hide' : null, $reason, $user, $reportId]
         );
         $noticeTitle = $action === 'hide' ? 'Deck hidden after staff review' : 'Deck review completed';
@@ -325,7 +324,7 @@ if (str_starts_with($route, 'admin/')) {
         if ($account['banned_at']) fail(409, 'This account is already banned.');
         $db->beginTransaction();
         query('SELECT id FROM users WHERE id=? FOR UPDATE', [$target]);
-        query('UPDATE users SET banned_at=UTC_TIMESTAMP(3),banned_by_user_id=?,ban_reason=?,locked_until=NULL,auth_version=auth_version+1 WHERE id=?', [$user,$reason,$target]);
+        query('UPDATE users SET banned_at=CURRENT_TIMESTAMP,banned_by_user_id=?,ban_reason=?,locked_until=NULL,auth_version=auth_version+1 WHERE id=?', [$user,$reason,$target]);
         query('DELETE FROM user_active_tabs WHERE user_id=?', [$target]);
         audit_event($user, 'account_banned', $target, ['reason'=>$reason]);
         $db->commit();
@@ -490,7 +489,7 @@ if (str_starts_with($route, 'admin/')) {
 
         foreach ($updates as $key => $value) {
             query(
-                'INSERT INTO system_settings(setting_key,value_text,updated_by_user_id) VALUES(?,?,?) ON DUPLICATE KEY UPDATE value_text=VALUES(value_text),updated_by_user_id=VALUES(updated_by_user_id)',
+                'INSERT INTO system_settings(setting_key,value_text,updated_by_user_id) VALUES(?,?,?) ON CONFLICT (setting_key) DO UPDATE SET value_text=EXCLUDED.value_text,updated_by_user_id=EXCLUDED.updated_by_user_id',
                 [$key, $value, $user]
             );
         }
@@ -541,9 +540,9 @@ if (str_starts_with($route, 'admin/')) {
     if ($route === 'admin/archive/inactive-users/export' && $method === 'GET') {
         audit_event($user, 'admin_inactive_users_exported', null, ['format' => 'csv'], 'system');
         $activitySql = '(SELECT u.id,GREATEST(u.created_at,COALESCE((SELECT MAX(a.created_at) FROM study_activity a WHERE a.user_id=u.id),u.created_at),COALESCE((SELECT MAX(e.created_at) FROM security_events e WHERE e.actor_user_id=u.id OR e.target_user_id=u.id),u.created_at),COALESCE((SELECT MAX(t.updated_at) FROM user_active_tabs t WHERE t.user_id=u.id),u.created_at)) last_seen_at FROM users u) activity';
-        $filter = 'activity.last_seen_at<UTC_TIMESTAMP(3)-INTERVAL 7 DAY AND NOT EXISTS(SELECT 1 FROM user_active_tabs live WHERE live.user_id=u.id AND live.updated_at>=UTC_TIMESTAMP(3)-INTERVAL 5 MINUTE)';
+        $filter = 'activity.last_seen_at<CURRENT_TIMESTAMP-INTERVAL \'7 days\' AND NOT EXISTS(SELECT 1 FROM user_active_tabs live WHERE live.user_id=u.id AND live.updated_at>=CURRENT_TIMESTAMP-INTERVAL \'5 minutes\')';
         $sendCsv('co-studymaxx-inactive-users.csv', ['user_id','username','email','role','last_active_utc','inactive_days','joined_at_utc'], static function (callable $writeRow) use ($activitySql, $filter): void {
-            $statement = query('SELECT u.id,u.username,u.email,u.role,u.created_at,activity.last_seen_at,TIMESTAMPDIFF(DAY,activity.last_seen_at,UTC_TIMESTAMP(3)) inactive_days FROM users u JOIN ' . $activitySql . ' ON activity.id=u.id WHERE ' . $filter . ' ORDER BY activity.last_seen_at ASC,u.id ASC');
+            $statement = query('SELECT u.id,u.username,u.email,u.role,u.created_at,activity.last_seen_at,FLOOR(EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - activity.last_seen_at))/86400)::int inactive_days FROM users u JOIN ' . $activitySql . ' ON activity.id=u.id WHERE ' . $filter . ' ORDER BY activity.last_seen_at ASC,u.id ASC');
             while ($row = $statement->fetch()) {
                 $writeRow([$row['id'],$row['username'],$row['email'],$row['role'],$row['last_seen_at'],$row['inactive_days'],$row['created_at']]);
             }
@@ -555,7 +554,7 @@ if (str_starts_with($route, 'admin/')) {
         audit_event($user, 'admin_archived_security_log_exported', null, ['format' => 'csv'], 'system');
         $allCount = (int)query('SELECT COUNT(*) FROM security_events')->fetchColumn();
         $cutoff = $allCount > 100 ? query('SELECT id FROM security_events ORDER BY id DESC LIMIT 1 OFFSET 99')->fetchColumn() : false;
-        $archivedSql = 'SELECT e.id,e.event_code event,e.created_at,e.ip_hash,e.target_type,a.username actor,COALESCE(t.username,IF(e.target_type=\'deck\',CONCAT(\'Deck \' ,e.target_id),NULL)) target,e.details_json FROM security_events e LEFT JOIN users a ON a.id=e.actor_user_id LEFT JOIN users t ON t.id=e.target_user_id' . ($cutoff === false ? ' WHERE 1=0' : ' WHERE e.id<?') . ' ORDER BY e.id DESC';
+        $archivedSql = 'SELECT e.id,e.event_code event,e.created_at,e.ip_hash,e.target_type,a.username actor,COALESCE(t.username,CASE WHEN e.target_type=\'deck\' THEN CONCAT(\'Deck \' ,e.target_id) END) target,e.details_json FROM security_events e LEFT JOIN users a ON a.id=e.actor_user_id LEFT JOIN users t ON t.id=e.target_user_id' . ($cutoff === false ? ' WHERE 1=0' : ' WHERE e.id<?') . ' ORDER BY e.id DESC';
         $archivedParams = $cutoff === false ? [] : [(int)$cutoff];
         $sendCsv('co-studymaxx-archived-security-events.csv', ['event_id','occurred_at_utc','event','actor_username','target','target_type','ip_fingerprint','details_json'], static function (callable $writeRow) use ($archivedSql, $archivedParams): void {
             $statement = query($archivedSql, $archivedParams);
@@ -567,18 +566,18 @@ if (str_starts_with($route, 'admin/')) {
 
     if ($route === 'admin/archive/notices' && $method === 'GET') {
         $db->beginTransaction();
-        query('INSERT IGNORE INTO admin_archive_notice_state(user_id) VALUES(?)', [$user]);
+        query('INSERT INTO admin_archive_notice_state(user_id) VALUES(?) ON CONFLICT (user_id) DO NOTHING', [$user]);
         $state = query('SELECT last_inactive_checked_at,last_security_cutoff_id,pending_inactive_users,pending_security_events FROM admin_archive_notice_state WHERE user_id=? FOR UPDATE', [$user])->fetch();
         if (!$state) {
             $db->rollBack();
             fail(500, 'Could not load archive notifications.');
         }
 
-        $scanTime = (string)query('SELECT UTC_TIMESTAMP(3)')->fetchColumn();
+        $scanTime = (string)query('SELECT CURRENT_TIMESTAMP')->fetchColumn();
         $activitySql = '(SELECT u.id,GREATEST(u.created_at,COALESCE((SELECT MAX(a.created_at) FROM study_activity a WHERE a.user_id=u.id),u.created_at),COALESCE((SELECT MAX(e.created_at) FROM security_events e WHERE e.actor_user_id=u.id OR e.target_user_id=u.id),u.created_at),COALESCE((SELECT MAX(t.updated_at) FROM user_active_tabs t WHERE t.user_id=u.id),u.created_at)) last_seen_at FROM users u) activity';
-        $inactiveFilter = 'activity.last_seen_at<DATE_SUB(?,INTERVAL 7 DAY) AND NOT EXISTS(SELECT 1 FROM user_active_tabs live WHERE live.user_id=u.id AND live.updated_at>=DATE_SUB(?,INTERVAL 5 MINUTE))';
+        $inactiveFilter = "activity.last_seen_at < (?::timestamp - INTERVAL '7 days') AND NOT EXISTS(SELECT 1 FROM user_active_tabs live WHERE live.user_id=u.id AND live.updated_at >= (?::timestamp - INTERVAL '5 minutes'))";
         $newInactive = (int)query(
-            'SELECT COUNT(*) FROM users u JOIN ' . $activitySql . ' ON activity.id=u.id WHERE ' . $inactiveFilter . ' AND DATE_ADD(activity.last_seen_at,INTERVAL 7 DAY)>? AND DATE_ADD(activity.last_seen_at,INTERVAL 7 DAY)<=?',
+            "SELECT COUNT(*) FROM users u JOIN " . $activitySql . " ON activity.id=u.id WHERE " . $inactiveFilter . " AND (activity.last_seen_at + INTERVAL '7 days')>? AND (activity.last_seen_at + INTERVAL '7 days')<=?",
             [$scanTime, $scanTime, $state['last_inactive_checked_at'], $scanTime]
         )->fetchColumn();
 
@@ -613,9 +612,9 @@ if (str_starts_with($route, 'admin/')) {
         $limit = max(1, min(100, (int)($_GET['limit'] ?? 10)));
         $offset = max(0, min(100000, (int)($_GET['offset'] ?? 0)));
         $activitySql = '(SELECT u.id,GREATEST(u.created_at,COALESCE((SELECT MAX(a.created_at) FROM study_activity a WHERE a.user_id=u.id),u.created_at),COALESCE((SELECT MAX(e.created_at) FROM security_events e WHERE e.actor_user_id=u.id OR e.target_user_id=u.id),u.created_at),COALESCE((SELECT MAX(t.updated_at) FROM user_active_tabs t WHERE t.user_id=u.id),u.created_at)) last_seen_at FROM users u) activity';
-        $filter = 'activity.last_seen_at<UTC_TIMESTAMP(3)-INTERVAL 7 DAY AND NOT EXISTS(SELECT 1 FROM user_active_tabs live WHERE live.user_id=u.id AND live.updated_at>=UTC_TIMESTAMP(3)-INTERVAL 5 MINUTE)';
+        $filter = 'activity.last_seen_at<CURRENT_TIMESTAMP-INTERVAL \'7 days\' AND NOT EXISTS(SELECT 1 FROM user_active_tabs live WHERE live.user_id=u.id AND live.updated_at>=CURRENT_TIMESTAMP-INTERVAL \'5 minutes\')';
         $total = (int)query('SELECT COUNT(*) FROM users u JOIN ' . $activitySql . ' ON activity.id=u.id WHERE ' . $filter)->fetchColumn();
-        $rows = query('SELECT u.id,u.username,u.email,u.role,u.created_at,COALESCE(p.display_name,u.username) display_name,COALESCE(p.avatar,\'ember\') avatar,activity.last_seen_at,TIMESTAMPDIFF(DAY,activity.last_seen_at,UTC_TIMESTAMP(3)) inactive_days FROM users u JOIN ' . $activitySql . ' ON activity.id=u.id LEFT JOIN profiles p ON p.user_id=u.id WHERE ' . $filter . ' ORDER BY activity.last_seen_at ASC,u.id ASC LIMIT ' . $limit . ' OFFSET ' . $offset)->fetchAll();
+        $rows = query('SELECT u.id,u.username,u.email,u.role,u.created_at,COALESCE(p.display_name,u.username) display_name,COALESCE(p.avatar,\'ember\') avatar,activity.last_seen_at,FLOOR(EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - activity.last_seen_at))/86400)::int inactive_days FROM users u JOIN ' . $activitySql . ' ON activity.id=u.id LEFT JOIN profiles p ON p.user_id=u.id WHERE ' . $filter . ' ORDER BY activity.last_seen_at ASC,u.id ASC LIMIT ' . $limit . ' OFFSET ' . $offset)->fetchAll();
         respond(['users'=>$rows,'total'=>$total,'limit'=>$limit,'offset'=>$offset,'inactiveAfterDays'=>7]);
     }
 
@@ -668,7 +667,7 @@ if (str_starts_with($route, 'admin/')) {
         }
         $cutoff = (int)$cutoff;
         $total = (int)query('SELECT COUNT(*) FROM security_events WHERE id<?', [$cutoff])->fetchColumn();
-        $rows = query('SELECT e.id,e.event_code event,e.created_at,e.ip_hash,e.target_type,a.username actor,COALESCE(t.username,IF(e.target_type=\'deck\',CONCAT(\'Deck \',e.target_id),NULL)) target,e.details_json FROM security_events e LEFT JOIN users a ON a.id=e.actor_user_id LEFT JOIN users t ON t.id=e.target_user_id WHERE e.id<? ORDER BY e.id DESC LIMIT ' . $limit . ' OFFSET ' . $offset, [$cutoff])->fetchAll();
+        $rows = query('SELECT e.id,e.event_code event,e.created_at,e.ip_hash,e.target_type,a.username actor,COALESCE(t.username,CASE WHEN e.target_type=\'deck\' THEN CONCAT(\'Deck \',e.target_id) END) target,e.details_json FROM security_events e LEFT JOIN users a ON a.id=e.actor_user_id LEFT JOIN users t ON t.id=e.target_user_id WHERE e.id<? ORDER BY e.id DESC LIMIT ' . $limit . ' OFFSET ' . $offset, [$cutoff])->fetchAll();
         foreach ($rows as &$row) {
             $row['details'] = $row['details_json'] ? json_decode($row['details_json'], true) : new stdClass();
             unset($row['details_json']);
@@ -695,7 +694,7 @@ if (str_starts_with($route, 'admin/')) {
         $total = (int)query('SELECT COUNT(*) FROM security_events WHERE created_at>=? AND created_at<?' . $liveClause, $auditParams)->fetchColumn();
         $rowParams = $auditParams;
         $rows = query(
-            'SELECT e.id,e.event_code event,e.created_at,e.ip_hash,e.target_type,a.username actor,COALESCE(t.username,IF(e.target_type=\'deck\',CONCAT(\'Deck \',e.target_id),NULL)) target,e.details_json FROM security_events e LEFT JOIN users a ON a.id=e.actor_user_id LEFT JOIN users t ON t.id=e.target_user_id WHERE e.created_at>=? AND e.created_at<?' . ($cutoff === false ? '' : ' AND e.id>=?') . ' ORDER BY e.id DESC LIMIT ' . $limit . ' OFFSET ' . $offset,
+            'SELECT e.id,e.event_code event,e.created_at,e.ip_hash,e.target_type,a.username actor,COALESCE(t.username,CASE WHEN e.target_type=\'deck\' THEN CONCAT(\'Deck \',e.target_id) END) target,e.details_json FROM security_events e LEFT JOIN users a ON a.id=e.actor_user_id LEFT JOIN users t ON t.id=e.target_user_id WHERE e.created_at>=? AND e.created_at<?' . ($cutoff === false ? '' : ' AND e.id>=?') . ' ORDER BY e.id DESC LIMIT ' . $limit . ' OFFSET ' . $offset,
             $rowParams
         )->fetchAll();
         foreach ($rows as &$row) {
@@ -722,7 +721,7 @@ if (str_starts_with($route, 'admin/')) {
         audit_event($user, 'admin_security_log_exported', null, ['from' => $from, 'to' => $to, 'format' => 'csv'], 'system');
         $allCount = (int)query('SELECT COUNT(*) FROM security_events')->fetchColumn();
         $cutoff = $allCount > 100 ? query('SELECT id FROM security_events ORDER BY id DESC LIMIT 1 OFFSET 99')->fetchColumn() : false;
-        $auditSql = 'SELECT e.id,e.event_code event,e.created_at,e.ip_hash,e.target_type,a.username actor,COALESCE(t.username,IF(e.target_type=\'deck\',CONCAT(\'Deck \' ,e.target_id),NULL)) target,e.details_json FROM security_events e LEFT JOIN users a ON a.id=e.actor_user_id LEFT JOIN users t ON t.id=e.target_user_id WHERE e.created_at>=? AND e.created_at<?' . ($cutoff === false ? '' : ' AND e.id>=?') . ' ORDER BY e.id DESC';
+        $auditSql = 'SELECT e.id,e.event_code event,e.created_at,e.ip_hash,e.target_type,a.username actor,COALESCE(t.username,CASE WHEN e.target_type=\'deck\' THEN CONCAT(\'Deck \' ,e.target_id) END) target,e.details_json FROM security_events e LEFT JOIN users a ON a.id=e.actor_user_id LEFT JOIN users t ON t.id=e.target_user_id WHERE e.created_at>=? AND e.created_at<?' . ($cutoff === false ? '' : ' AND e.id>=?') . ' ORDER BY e.id DESC';
         $auditParams = $cutoff === false ? [$start, $end] : [$start, $end, (int)$cutoff];
         $sendCsv('co-studymaxx-security-events-' . $from . '-to-' . $to . '.csv', ['event_id','occurred_at_utc','event','actor_username','target','target_type','ip_fingerprint','details_json'], static function (callable $writeRow) use ($auditSql, $auditParams): void {
             $statement = query($auditSql, $auditParams);

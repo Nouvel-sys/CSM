@@ -45,12 +45,12 @@ final class StudyReview {
         $this->db->query(
             'INSERT INTO flashcard_review_progress (user_id, flashcard_id, review_count, correct_count, review_status, last_reviewed_at, next_review_at)
              VALUES (?, ?, ?, ?, ?, ?, ?)
-             ON DUPLICATE KEY UPDATE
-                review_count = VALUES(review_count),
-                correct_count = VALUES(correct_count),
-                review_status = VALUES(review_status),
-                last_reviewed_at = VALUES(last_reviewed_at),
-                next_review_at = VALUES(next_review_at)',
+             ON CONFLICT (user_id,flashcard_id) DO UPDATE SET
+                review_count = EXCLUDED.review_count,
+                correct_count = EXCLUDED.correct_count,
+                review_status = EXCLUDED.review_status,
+                last_reviewed_at = EXCLUDED.last_reviewed_at,
+                next_review_at = EXCLUDED.next_review_at',
             [$userId, $cardId, $reviewCount, $correctCount, $status, $now, $nextReview]
         );
 

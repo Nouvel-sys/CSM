@@ -1,4 +1,4 @@
-# Co-StudyMaxx (PHP + MySQL + React)
+# Co-StudyMaxx (PHP + PostgreSQL + React)
 
 Co-StudyMaxx is a modern active recall platform featuring flashcard reviewers ("Bombcards"), interactive PDF annotation tools, pressure-based countdown quiz games ("Bombstyle Arena"), and AI flashcard generation powered by Gemini. Bombstyle supports True/False, Multiple Choice, and Identification answer modes with server-side answer validation.
 
@@ -14,7 +14,7 @@ For codebase design, directory structure, and data flows, see [the architecture 
 - `database/schema.sql`: the complete schema for a new empty database. Use `migrate.php` and `migrate-learning-workspace.php` to upgrade existing installations.
 - `mailer/`: password-recovery email service.
 - `tests/`: integration checks; `docs/`: project documentation.
-- `storage/`: ignored local backups. PDF bytes are stored in MySQL; older installs can still read legacy files from the configured private upload directory.
+- `storage/`: ignored local backups. PDF bytes are stored in PostgreSQL; older installs can still read legacy files from the configured private upload directory.
 
 See [cleanup notes](docs/CLEANUP.md) for removed legacy files and recovery information.
 
@@ -63,18 +63,17 @@ GEMINI_MODEL=gemini-3.8-flash
 ```
 The application automatically loads `.env` securely in [`server/bootstrap.php`](server/bootstrap.php). `.env` is ignored by Git to protect secrets.
 
-## Deploy to Vercel (PHP + MySQL)
+## Deploy to Vercel with Supabase PostgreSQL
 
-This repository includes `Dockerfile.vercel`, which packages Apache/PHP, the built React app, and the local Nodemailer bridge into a Vercel Container Function. MySQL remains the database; Vercel does not provide a MySQL server. Use a managed MySQL 8/MariaDB host that accepts TLS connections from Vercel. Vercel's container filesystem is temporary, so uploaded PDFs are stored in the MySQL `documents.file_data` column. To stay under Vercel's 4.5 MB request and response payload cap, Vercel deployments limit PDF uploads to 4,000,000 bytes (about 3.8 MiB). Larger source PDFs need to be compressed before upload.
+The PHP app connects directly to Supabase PostgreSQL through PDO. `Dockerfile.vercel` installs `pdo_pgsql`, and `database/supabase/schema_postgres.sql` is the PostgreSQL schema. Vercel's container filesystem is temporary, so uploaded PDFs are stored in `documents.file_data`. Vercel deployments limit PDF uploads to 4,000,000 bytes (about 3.8 MiB) to stay under the request payload cap.
 
-1. Create a managed MySQL database and import `database/schema.sql` into a new empty database using phpMyAdmin. The schema includes the full workspace and PDF BLOB column. Keep the database reachable from Vercel and enable encrypted connections. For an existing Co-StudyMaxx database, back it up, run `database/migrate.php`, then run `database/migrate-learning-workspace.php`. If existing PDFs are in the local private upload folder, run `C:\xampp\php\php.exe database\migrate-pdfs-to-database.php` after the schema migrations. That copies PDFs up to 4,000,000 bytes into MySQL and keeps the originals. Larger files must be compressed for Vercel. Keep the database backup until cutover is confirmed.
-2. Push this repository to GitHub and import it into Vercel. The checked-in `vercel.json` selects Vercel's container runtime. Vercel builds the frontend and PHP image from `Dockerfile.vercel` on each deployment.
-3. Add the production environment variables from `.env.example` in Vercel's **Project Settings → Environment Variables**. Set the database host/name/user/password, `APP_BASE_URL`, `ADMIN_BASE_URL`, `ADMIN_HOST`, `SECURE_COOKIE=true`, and `APP_ENV=production`. Set `APP_BASE_URL` to your public app domain and `ADMIN_BASE_URL` to a different HTTPS domain. Assign both custom domains to the same Vercel project; production configuration rejects using one host for both.
-4. Set a random 64-character `CSM_MAILER_SECRET` and use the same value for the app and mailer. Add the SMTP variables so password recovery can send email. Set `GEMINI_API_KEY` if AI features are enabled. Do not set `ADMIN_IP_ALLOWLIST` unless the listed IPs are stable and are the actual client egress addresses.
-5. Deploy to Vercel, assign the two HTTPS domains, then create an account and verify sign-in, session persistence, PDF upload/view/delete, and password recovery. For an existing database, verify user and study data before changing the live DNS or removing the old host.
+1. In Supabase, open **SQL Editor** and run `database/supabase/schema_postgres.sql` if you have not already created the app tables. If you already created the tables and imported the CSV data, do not rerun imports; keep that data in place.
+2. In Supabase, open **Connect** and copy the **Session pooler** connection details. In your Vercel project, open **Settings -> Environment Variables** and add `DB_DSN`, `DB_USER`, and `DB_PASSWORD`. Build `DB_DSN` as `pgsql:host=<pooler-host>;port=5432;dbname=postgres;sslmode=require`; use the exact pooler username and database password shown by Supabase. These are server-only values. Never put the database password, Supabase service-role key, or database URL in browser code.
+3. Add the remaining production variables from `.env.example`: `APP_ENV=production`, `APP_BASE_URL`, `ADMIN_BASE_URL`, `ADMIN_HOST`, `SECURE_COOKIE=true`, and your mailer/SMTP settings. Set `APP_BASE_URL` to the app's HTTPS domain and `ADMIN_BASE_URL` to a separate HTTPS domain assigned to the same Vercel project. Set `GEMINI_API_KEY` only if AI features are enabled.
+4. Push the code to GitHub and import the repository into Vercel, or trigger a new deployment if the project is already connected. `vercel.json` builds the frontend and the PHP image from `Dockerfile.vercel`.
+5. After deployment, create an account and confirm sign-in and session persistence. Confirm PDF upload/view/delete and password recovery after configuring their respective settings. Changes to Vercel environment variables take effect in a new deployment.
 
-The Vercel container runtime is still a newer Vercel deployment option; it follows Vercel Function limits and pricing. See [Vercel's container deployment guide](https://vercel.com/kb/guide/docker) and [function limits](https://vercel.com/docs/functions/limitations). This deployment uses MySQL, not Supabase Postgres: the current PHP database layer and SQL migrations are MySQL-specific.
-
+The old `database/schema.sql` and `database/migrate*.php` scripts are for the legacy MySQL setup; do not run them against Supabase. Existing CSV imports do not include uploaded PDF file contents, so re-upload any PDFs that were not transferred into `documents.file_data`.
 To enable AI flashcard generation, create a local root `.env` from `.env.example`, add your Gemini API key from [Google AI Studio](https://aistudio.google.com/), and keep `GEMINI_MODEL=gemini-3.8-flash` unless you need a different model. The key remains server-side and is sent to Gemini through an API-key header; it is never placed in frontend JavaScript or request URLs. AI generation is limited to 20 requests per account per hour.
 
 ## Security requirements
@@ -87,36 +86,18 @@ Before exposing the site beyond local development:
 2. Configure `ADMIN_BASE_URL` as a separate HTTPS host such as `https://admin.example.com`. Production startup refuses to run without a distinct admin host. The admin console is entered through `/admin`, and every `admin/*` API request independently checks the configured admin host before role authorization.
 3. Set `ADMIN_IP_ALLOWLIST` to a comma-separated list of trusted administrator IPs when you have a fixed VPN, office, or Zero Trust egress address. Leave it blank only when your edge provider supplies the network restriction; do not expose the origin directly.
 4. Keep `server/config.local.php`, `.env`, and `mailer/.env` outside version control. Rotate database, mailer, and AI credentials immediately if they were ever committed, pasted into a ticket, or shared publicly.
-5. Use a dedicated MySQL account with only `SELECT, INSERT, UPDATE, DELETE` on this application database. Keep encrypted database backups, including uploaded PDF contents.
+5. Keep the PostgreSQL database password in Vercel server-side environment variables. Keep encrypted database backups, including uploaded PDF contents.
 6. Keep the mailer bound to `127.0.0.1`; do not expose port `8091` to the network. Use authenticated SMTP with TLS in production.
 7. Do not place uploaded PDFs or configuration files under a public web root. Review web-server logs and audit events without recording passwords, tokens, session IDs, or document contents.
 
 ---
 
-## XAMPP Setup
+## Local PHP Setup
 
-1. Install/start Apache and MySQL in XAMPP. The app uses PHP 8+, PDO MySQL, `mbstring`, and `fileinfo` (included in the XAMPP PHP build).
-2. Create a local database named `co_studymaxx` with `utf8mb4` collation. For a new empty database, import `database/schema.sql` using phpMyAdmin?s **Import** tab or `mysql -u root -p co_studymaxx < database/schema.sql`.
-3. Create a least-privilege application user in MySQL. Grant `SELECT, INSERT, UPDATE, DELETE` on `co_studymaxx.*`; the application does not need DDL permissions at runtime.
-4. Copy `server/config.example.php` to `server/config.local.php` and set a strong unique local password and database host/name. `config.local.php` is ignored by Git. New PDF uploads are stored in MySQL; the private upload directory is retained for legacy files.
-5. For an existing Co-StudyMaxx database, back it up first, then run the additive migration with a database account temporarily allowed to alter the schema:
-
-   ```powershell
-   C:\xampp\mysql\bin\mysqldump.exe -u root -p co_studymaxx > co_studymaxx-backup.sql
-   C:\xampp\php\php.exe database\migrate.php
-   ```
-
-   `database/migrate.php` reads `server/config.local.php` by default. For a one-time migration, you can override its connection using `CSM_MIGRATION_DSN`, `CSM_MIGRATION_USER`, and `CSM_MIGRATION_PASSWORD` environment variables (`__EMPTY__` represents an intentionally empty password), or temporarily grant its configured DB user the DDL permissions needed for the additive `ALTER`/`CREATE` statements. The migration adds nullable email data and password-reset token storage, scopes existing PDF metadata to its deck owner, adds True/False Bombcard support, per-Bombcard study progress and PDF highlight metadata, and adds admin roles, temporary account-lock status, deck moderation, owner-only review notifications, audit-event storage, system settings, and browser-scoped active-tab bindings. Existing accounts remain `user`; no account is automatically promoted. Existing account, reviewer, card, activity, Arena, and highlight rows are preserved. Revoke temporary DDL access afterward; runtime only needs `SELECT, INSERT, UPDATE, DELETE`.
-
-   To roll back only the admin-panel schema, first export the admin tables and then apply `database/rollback-admin.sql` with a DDL-capable account. This intentionally removes admin roles/settings, moderation records and their user notifications, and audit history; the app's pre-existing study/account data is left in place. The rollback does not undo the earlier password-recovery or PDF/highlight migrations.
-6. Either put the project under XAMPP?s `htdocs` and browse to it through Apache, or from this folder start the PHP development server:
-
-   ```powershell
-   C:\xampp\php\php.exe -d upload_max_filesize=10M -d post_max_size=12M -S 127.0.0.1:8080 router.php
-   ```
-
-   Then open `http://127.0.0.1:8080/`. `package.json` keeps `npm start`/`npm run serve` mapped to the PHP server. In Windows PowerShell, use `npm.cmd start` or `npm.cmd run serve` (PowerShell may block the `npm.ps1` shim under restrictive execution policies). Node is needed only for password-recovery email delivery; the rest of the app continues to run directly on PHP. Do not use VS Code Live Server or another static-only server; it cannot execute `api/index.php`.
-
+1. Install PHP 8+ with PDO PostgreSQL (`pdo_pgsql`), `mbstring`, and `fileinfo`. XAMPP's default PHP distribution may need `pdo_pgsql` enabled in `php.ini`.
+2. Copy `server/config.example.php` to `server/config.local.php` and add your PostgreSQL DSN, username, and password. `config.local.php` is ignored by Git. You can point local development at your Supabase project using its Session pooler details, or use a local PostgreSQL database with the schema in `database/supabase/schema_postgres.sql`.
+3. Start the PHP server with `php -d upload_max_filesize=10M -d post_max_size=12M -S 127.0.0.1:8080 router.php` and open `http://127.0.0.1:8080/`.
+4. The legacy MySQL migration scripts below are retained for old installations only. Do not run them against PostgreSQL.
 ## Admin access and first superadmin
 
 After importing/updating the database, create an account normally in Co-StudyMaxx, then promote that existing account once from the repository root using the CLI. The script asks you to confirm the exact username/email, does not set or reveal a password, refuses to run outside CLI, and refuses to replace an existing superadmin:
@@ -149,9 +130,9 @@ The PDF Study Tool uses a pinned Mozilla PDF.js build from cdnjs, so PDF renderi
 
 ## Data and sample content
 
-`database/schema.sql` is for an empty database only. For data already in the prior schema, run the migration, not the empty schema over that database. There is no automatic sample-data seeder: the old frontend?s sample decks were presentation mocks and are not copied into real accounts. The app now displays each signed-in account?s saved data. Existing users without email can continue signing in with username; an email is required when registering a new account. Browser-only legacy profile/activity data is not silently assigned to a server account; the login page offers a JSON export, while old plaintext browser credentials are removed.
+`database/supabase/schema_postgres.sql` defines the PostgreSQL database used by the current deployment. `database/schema.sql` and `database/migrate*.php` are retained only for legacy MySQL installations. There is no automatic sample-data seeder: the old frontend's sample decks were presentation mocks and are not copied into real accounts. The app now displays each signed-in account's saved data. Existing users without email can continue signing in with username; an email is required when registering a new account. Browser-only legacy profile/activity data is not silently assigned to a server account; the login page offers a JSON export, while old plaintext browser credentials are removed.
 
-New PDF uploads are stored in MySQL under generated IDs. Older installations may still have legacy PDFs in the private upload directory (default: `csm-private-uploads` outside the repository); back up that directory until those files have been migrated. Never place it under `htdocs` or the repository.
+New PDF uploads are stored in PostgreSQL under generated IDs. Older installations may still have legacy PDFs in the private upload directory (default: `csm-private-uploads` outside the repository); back up that directory until those files have been migrated. Never place it under the web root or repository.
 
 ## Checks
 

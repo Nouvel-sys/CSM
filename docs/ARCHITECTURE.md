@@ -40,7 +40,7 @@ The architecture uses a modular React frontend built with esbuild and a PHP API 
          |
          v
 +--------+--------+
-|  MySQL/MariaDB  |
+| PostgreSQL      |
 | (Database / PDO)|
 +-----------------+
 ```
