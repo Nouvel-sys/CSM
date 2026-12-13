@@ -1,0 +1,17 @@
+# Secrets & environment configurations (NEVER commit to version control)
+.env
+.env.*
+!.env.example
+*.env
+*.env.local
+server/config.local.php
+mailer/.env
+
+# Dependencies & Build artifacts
+/node_modules/
+/.vercel/
+storage/
+/database/imports/
+test-results/
+__pycache__/
+*.log

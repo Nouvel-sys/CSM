@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sign in · Co-StudyMaxx</title>
+  <link rel="icon" type="image/png" href="assets/images/csm-mascot.png?v=1">
   <style>
     :root {
       --ink: #11100f;
@@ -54,8 +55,34 @@
     .field input { width: 100%; min-height: 38px; padding: 0 12px; border: 1px solid rgba(255,255,255,.2); border-radius: 6px; outline: 0; color: #fff; background: rgba(0,0,0,.13); font-size: 11px; transition: border-color .2s ease, box-shadow .2s ease; }
     .field input::placeholder { color: rgba(255,255,255,.3); }
     .field input:focus { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(255,79,34,.14); }
+    .email-status { color: rgba(255,255,255,.54); font-size: 9px; line-height: 1.35; }
+    .email-status.is-invalid { color: #ffb2a2; }
+    .email-status.is-valid { color: #86efac; }
     .password-wrap { position: relative; }
+    .password-requirement { margin: 6px 0 0; color: rgba(255,255,255,.58); font-size: 11px; line-height: 1.4; }
+    .password-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .forgot-inline { flex: 0 0 auto; padding: 0; border: 0; color: rgba(255,255,255,.62); background: transparent; font-size: 10px; font-weight: 800; cursor: pointer; }
+    .forgot-inline:hover { color: #fff; }
+    .back-to-signin { align-self: flex-start; width: auto; min-height: 38px; display: inline-flex; align-items: center; justify-content: flex-start; gap: 6px; padding: 0 12px; border: 1px solid rgba(255,255,255,.18); border-radius: 6px; color: rgba(255,255,255,.82); background: rgba(255,255,255,.04); font-size: 11px; font-weight: 800; cursor: pointer; }
+    .back-to-signin[hidden], .form-footer[hidden] { display: none; }
+    .back-to-signin:hover { border-color: var(--orange); color: #fff; }
+    .form-copy.is-forgot { width: min(100%, 520px); max-width: 520px; }
+    .form-copy.is-forgot .form-title { font-size: clamp(36px, 3.1vw, 44px); }
+    .form-copy.is-forgot .back-to-signin { margin-top: 18px; }
+    .form-copy.is-forgot .field input { min-height: 52px; font-size: 15px; }
+    .form-copy.is-forgot .submit-button { min-height: 54px; font-size: 15px; }
+    .form-copy.is-forgot .auth-form { margin-top: 18px; }
     .password-wrap input { padding-right: 52px; }
+    .password-strength { display: grid; gap: 6px; margin-top: 1px; }
+    .password-strength-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: rgba(255,255,255,.54); font-size: 9px; }
+    .password-strength-top strong { color: #fff; font-size: 9px; }
+    .password-strength-meter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    .password-strength-meter span { height: 4px; border-radius: 99px; background: rgba(255,255,255,.14); transition: background .18s ease; }
+    .password-strength[data-strength="weak"] .password-strength-meter span:nth-child(-n+1) { background: #ff625b; }
+    .password-strength[data-strength="fair"] .password-strength-meter span:nth-child(-n+2) { background: #ffad42; }
+    .password-strength[data-strength="good"] .password-strength-meter span:nth-child(-n+3) { background: #f6c344; }
+    .password-strength[data-strength="strong"] .password-strength-meter span { background: #2fc987; }
+    .password-strength-advice { margin: 0; color: rgba(255,255,255,.5); font-size: 9px; line-height: 1.35; }
     .password-toggle { position: absolute; top: 50%; right: 9px; transform: translateY(-50%); padding: 2px; border: 0; color: rgba(255,255,255,.52); background: transparent; font-size: 9px; cursor: pointer; }
     .password-toggle:hover { color: #fff; }
     .auth-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 1px; color: rgba(255,255,255,.48); font-size: 9px; }
@@ -64,6 +91,12 @@
     .auth-meta a { color: rgba(255,255,255,.62); text-decoration: none; }
     .auth-meta a:hover { color: #fff; }
     .form-error { padding: 9px 10px; border: 1px solid rgba(255,115,85,.35); border-radius: 6px; color: #ffb2a2; background: rgba(255,79,34,.11); font-size: 10px; line-height: 1.35; }
+    .form-error.is-success { border-color: rgba(52,199,89,.35); color: #86efac; background: rgba(34,197,94,.12); }
+    .recovery-complete { margin-top: 26px; padding: 20px; border: 1px solid rgba(255,255,255,.13); border-radius: 10px; background: rgba(0,0,0,.14); text-align: center; }
+    .recovery-complete-icon { width: 38px; height: 38px; display: grid; place-items: center; margin: 0 auto 13px; border-radius: 12px; color: var(--orange); background: rgba(255,79,34,.12); }
+    .recovery-complete-icon::before { content: ""; width: 10px; height: 16px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+    .recovery-complete h3 { margin: 0; font-size: 18px; letter-spacing: -.04em; }
+    .recovery-complete p { margin: 9px 0 0; color: rgba(255,255,255,.62); font-size: 11px; line-height: 1.55; }
     .submit-button { display: flex; align-items: center; justify-content: center; gap: 11px; min-height: 43px; margin-top: 5px; border: 0; border-radius: 7px; color: #fff; background: var(--orange); box-shadow: 0 9px 20px rgba(255,79,34,.18); font-size: 11px; font-weight: 900; cursor: pointer; transition: transform .2s ease, background .2s ease; }
     .button-icon { width: 15px; height: 15px; flex: 0 0 15px; }
     .submit-button:hover { transform: translateY(-2px); background: #ff623a; }
@@ -81,7 +114,16 @@
     .success-icon::after { content: ""; width: 9px; height: 16px; border: solid #fff; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
     .success-modal h2 { margin: 0; font-size: 25px; letter-spacing: -.06em; }
     .success-modal p { margin: 10px 0 21px; color: rgba(255,255,255,.58); font-size: 11px; line-height: 1.5; }
-    .success-modal button { width: 100%; min-height: 40px; border: 0; border-radius: 7px; color: #fff; background: var(--orange); font-size: 11px; font-weight: 900; cursor: pointer; }
+    .redirect-status { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 40px; border-radius: 7px; color: #fff; background: var(--orange); font-size: 11px; font-weight: 900; }
+    .redirect-spinner { width: 15px; height: 15px; flex: 0 0 15px; border: 2px solid rgba(255,255,255,.42); border-top-color: #fff; border-radius: 50%; animation: redirectSpin .7s linear infinite; }
+    .signout-modal { width: min(100%, 390px); padding: 30px; border: 1px solid rgba(255,255,255,.12); border-radius: 18px; color: #fff; background: linear-gradient(145deg, #211817, #2d1a14); box-shadow: 0 25px 80px rgba(0,0,0,.45); text-align: center; animation: modalIn .25s ease both; }
+    .signout-icon { width: 48px; height: 48px; display: grid; place-items: center; margin: 0 auto 16px; border-radius: 50%; color: #fff; background: rgba(255,79,34,.18); border: 1px solid rgba(255,112,76,.45); }
+    .signout-icon svg { width: 23px; height: 23px; }
+    .signout-modal h2 { margin: 0; font-size: 25px; letter-spacing: -.055em; }
+    .signout-modal p { margin: 10px 0 22px; color: rgba(255,255,255,.64); font-size: 12px; line-height: 1.55; }
+    .signout-confirm { width: 100%; min-height: 42px; border: 0; border-radius: 8px; color: #fff; background: var(--orange); font-size: 11px; font-weight: 900; cursor: pointer; transition: transform .2s ease, background .2s ease; }
+    .signout-confirm:hover { transform: translateY(-1px); background: #ff623a; }
+    .signout-confirm:focus-visible { outline: 3px solid rgba(255,255,255,.72); outline-offset: 3px; }
     .auth-loading-backdrop { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: rgba(18,10,9,.78); backdrop-filter: blur(9px); }
     .auth-loading-card { width: min(100%, 330px); padding: 30px 26px 27px; border: 1px solid rgba(255,255,255,.12); border-radius: 17px; color: #fff; background: linear-gradient(145deg, #211817, #2d1a14); box-shadow: 0 24px 70px rgba(0,0,0,.4); text-align: center; animation: modalIn .25s ease both; }
     .auth-loading-mascot { width: 82px; height: 82px; object-fit: contain; filter: drop-shadow(0 12px 12px rgba(0,0,0,.3)); animation: loadingBounce .8s ease-in-out infinite; }
@@ -93,6 +135,7 @@
     .auth-loading-dots i:nth-child(3) { animation-delay: .28s; }
     @keyframes loadingBounce { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-9px) rotate(2deg); } }
     @keyframes loadingDot { 0%, 80%, 100% { opacity: .35; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-4px); } }
+    @keyframes redirectSpin { to { transform: rotate(360deg); } }
     [hidden] { display: none !important; }
 
     @keyframes shellIn { from { opacity: 0; transform: translateY(15px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
@@ -142,7 +185,6 @@
       .form-description { display: none; }
       .auth-form { margin-top: 49px; gap: 17px; }
       .auth-meta { justify-content: flex-start; margin-top: 0; }
-      #forgot-bottom, #footer-divider { display: inline; }
       .submit-button { min-height: 40px; margin-top: 8px; }
       .form-footer { margin-top: 38px; }
     }
@@ -233,6 +275,151 @@
       .form-footer { margin-top: 29px; font-size: 10px; }
       .form-footer button { font-size: 10px; }
     }
+
+    /* Keep the brand illustration inside the clipped split-panel at every desktop size. */
+    @media (min-width: 761px) {
+      .brand-mascot { left: auto; right: 12px; bottom: -12px; width: clamp(140px, 16vw, 195px); max-height: 31%; object-fit: contain; }
+    }
+    .brand-mascot { display: block; }
+    .brand-mascot[hidden] { display: none; }
+
+    /* Keep both auth modes on the same frame and anchor their content to the same positions. */
+    @media (min-width: 761px) {
+      .auth-page { height: auto; min-height: 100vh; overflow-x: hidden; overflow-y: auto; display: grid; align-content: center; }
+      .auth-shell { width: min(1100px, calc(100% - 56px)); height: auto; min-height: 560px; max-height: calc(100vh - 36px); }
+      .form-panel { justify-content: flex-start; padding: clamp(24px, 4.5vh, 40px) clamp(24px, 4vw, 58px) 16px; overflow-y: auto; }
+      .form-panel::-webkit-scrollbar { width: 4px; }
+      .form-panel::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 4px; }
+      .panel-top { flex: 0 0 auto; margin-bottom: 16px; }
+      .form-copy { display: flex; flex: 1 1 auto; flex-direction: column; width: min(100%, 380px); max-width: 380px; min-height: 0; margin: 0; }
+      .form-title { font-size: clamp(32px, 3.2vw, 44px); line-height: 1; }
+      .auth-form { flex: 0 0 auto; margin-top: 18px; gap: 11px; }
+      .field { gap: 4px; }
+      .field label { font-size: 10px; }
+      .field input { min-height: 38px; padding-inline: 12px; font-size: 10px; }
+      .password-wrap input { padding-right: 48px; }
+      .password-toggle { right: 10px; font-size: 8px; }
+      .auth-meta { min-height: 18px; font-size: 10px; }
+      .remember input { width: 12px; height: 12px; }
+      .submit-button { min-height: 42px; margin-top: 4px; font-size: 10px; }
+      .form-footer { margin-top: 16px; padding-top: 0; font-size: 10px; }
+      .form-footer button { font-size: 10px; }
+    }
+    @media (min-width: 761px) and (max-height: 700px) {
+      .auth-page { align-content: start; padding-block: 20px; }
+      .auth-shell { height: auto; min-height: 540px; }
+      .form-panel { padding-block: 20px 16px; }
+    }
+    @media (max-width: 760px) {
+      .auth-page { min-height: 100svh; height: auto; overflow: visible; }
+      .auth-shell { height: auto; min-height: 0; overflow: hidden; }
+      .form-panel { min-height: 0; padding: 28px 27px 30px; }
+      .panel-top { margin-bottom: 22px; }
+      .form-copy { display: flex; flex-direction: column; width: min(100%, 460px); max-width: 460px; min-height: 0; margin: 0 auto; }
+      .form-title { min-height: 1.96em; }
+      .form-description { margin-bottom: 24px; }
+      .auth-form { gap: 14px; }
+      .field input { min-height: 44px; }
+      .submit-button { min-height: 46px; }
+      .form-footer { margin-top: 20px; padding-top: 0; }
+    }
+    @media (max-width: 430px) {
+      .panel-top { align-items: center; }
+      .form-copy { min-height: 0; }
+    }
+    .form-footer { width: 100%; margin: 18px 0 12px; padding-top: 0; text-align: center; }
+    .auth-form.is-register { gap: 11px; }
+    .name-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+    .name-fields[hidden] { display: none; }
+    .name-fields .field { min-width: 0; }
+    .name-fields .field:nth-child(3) { grid-column: 1 / -1; }
+    .optional-label { margin-left: 4px; color: rgba(255,255,255,.48); font-size: .88em; font-weight: 600; }
+
+    /* Readable auth sizing with room for wrapping and smaller screens. */
+    @media (min-width: 761px) {
+      .auth-shell { width: min(1180px, calc(100% - 56px)); min-height: 620px; max-height: calc(100vh - 40px); }
+      .brand-panel { padding: clamp(42px, 5vh, 58px) clamp(36px, 4vw, 56px) 34px; }
+      .brand-tagline { font-size: 10px; }
+      .brand-panel h1 { font-size: clamp(38px, 3.6vw, 52px); }
+      .brand-description { max-width: 420px; font-size: 14px; line-height: 1.45; }
+      .feature-list { max-width: 470px; gap: 10px 22px; font-size: 12px; }
+      .form-panel { padding: 32px clamp(36px, 5vw, 72px) 24px; }
+      .form-copy { width: min(100%, 440px); max-width: 440px; }
+      .form-title { font-size: clamp(36px, 3.2vw, 48px); line-height: 1.04; }
+      .auth-form { margin-top: 26px; gap: 15px; }
+      .field { gap: 7px; }
+      .field label { font-size: 13px; }
+      .field input { min-height: 48px; padding: 0 14px; font-size: 14px; }
+      .password-wrap input { padding-right: 64px; }
+      .password-toggle { right: 12px; font-size: 12px; }
+      .password-strength-top,
+      .password-strength-top strong,
+      .password-strength-advice,
+      .email-status { font-size: 11px; }
+      .auth-meta { min-height: 22px; font-size: 12px; }
+      .remember { gap: 8px; }
+      .remember input { width: 15px; height: 15px; }
+      .form-error { padding: 12px 14px; font-size: 13px; line-height: 1.45; }
+      .submit-button { min-height: 50px; margin-top: 6px; font-size: 14px; }
+      .button-icon { width: 18px; height: 18px; flex-basis: 18px; }
+      .form-footer { margin-top: 22px; font-size: 12px; line-height: 1.6; }
+      .form-footer button { font-size: 12px; }
+    }
+    @media (max-width: 760px) {
+      .auth-page { padding: 16px 14px 28px; }
+      .auth-shell { width: 100%; }
+      .brand-panel { min-height: 330px; padding: 28px 24px; }
+      .brand-wordmark { font-size: clamp(42px, 11vw, 50px); }
+      .brand-tagline { margin-top: 20px; font-size: 10px; }
+      .brand-panel h1 { font-size: clamp(34px, 8vw, 40px); }
+      .brand-description { max-width: min(72%, 340px); font-size: 14px; line-height: 1.45; }
+      .feature-list { max-width: min(72%, 330px); gap: 9px 14px; font-size: 11px; line-height: 1.4; }
+      .brand-mascot { width: clamp(125px, 38vw, 170px); }
+      .form-panel { padding: 30px 24px 32px; }
+      .panel-top { margin-bottom: 24px; }
+      .mode-switch button { padding: 9px 13px; font-size: 12px; }
+      .form-copy { width: 100%; max-width: 460px; }
+      .form-title { min-height: 0; font-size: clamp(32px, 8vw, 40px); line-height: 1.05; }
+      .form-description { margin: 12px 0 20px; font-size: 14px; line-height: 1.5; }
+      .auth-form { gap: 15px; }
+      .field { gap: 7px; }
+      .field label { font-size: 13px; }
+      .field input { min-height: 48px; padding: 0 13px; font-size: 14px; }
+      .password-wrap input { padding-right: 60px; }
+      .password-toggle { right: 11px; font-size: 12px; }
+      .password-strength-top,
+      .password-strength-top strong,
+      .password-strength-advice,
+      .email-status { font-size: 11px; }
+      .auth-meta { flex-wrap: wrap; font-size: 12px; }
+      .remember { gap: 8px; }
+      .remember input { width: 15px; height: 15px; }
+      .form-error { padding: 12px 13px; font-size: 13px; line-height: 1.45; }
+      .submit-button { min-height: 50px; font-size: 14px; }
+      .form-footer { margin: 20px 0 8px; font-size: 12px; line-height: 1.7; }
+      .form-footer button { font-size: 12px; }
+    }
+    @media (max-width: 380px) {
+      .brand-panel { min-height: 350px; padding-inline: 20px; }
+      .brand-description,
+      .feature-list { max-width: 68%; }
+      .form-panel { padding-inline: 19px; }
+      .mode-switch button { padding-inline: 10px; }
+    }
+    /* Keep secondary auth text readable at normal browser zoom. */
+    .mode-switch button { font-size: 12px; }
+    .field label { font-size: 14px; }
+    .field input { font-size: 15px; }
+    .password-toggle, .back-to-signin, .forgot-inline,
+    .password-requirement, .email-status,
+    .password-strength-top, .password-strength-top strong,
+    .password-strength-advice { font-size: 12px; }
+    .auth-meta { font-size: 13px; }
+    .remember { font-size: 13px; }
+    .submit-button { font-size: 15px; }
+    .form-footer, .form-footer button { font-size: 13px; }
+    .brand-tagline { font-size: 11px; }
+    .feature-list { font-size: 12px; }
   </style>
 </head>
 <body>
@@ -252,11 +439,11 @@
           <li>Collaborative reviews</li>
           <li>Data-driven insights</li>
         </ul>
-        <img class="brand-mascot" src="csm-mascot.png" alt="Co-StudyMaxx mascot">
+        <img class="brand-mascot" src="assets/images/csm-mascot.png" alt="Co-StudyMaxx mascot">
       </section>
 
       <section class="form-panel" aria-label="Account access">
-        <div class="panel-top">
+        <div class="panel-top" id="panel-top">
           <div class="mode-switch" role="tablist" aria-label="Account access mode">
             <button type="button" data-mode-button="signin" role="tab">Sign in</button>
             <button type="button" data-mode-button="register" role="tab">Create account</button>
@@ -266,23 +453,52 @@
         <div class="form-copy">
           <h2 class="form-title" id="form-title">Log in to your account</h2>
           <p class="form-description" id="form-description">Pick up where your next focused study session starts.</p>
+          <button class="back-to-signin" id="back-to-signin" type="button" hidden>← Back to sign in</button>
 
           <form class="auth-form" id="auth-form" novalidate>
-            <div class="field">
-              <label for="username">Username</label>
-              <input id="username" name="username" type="text" autocomplete="username" placeholder="Enter your username" required>
+            <div class="name-fields" id="name-fields" hidden>
+              <div class="field">
+                <label for="first-name">First name</label>
+                <input id="first-name" name="firstName" type="text" autocomplete="given-name" placeholder="Juan" maxlength="80">
+              </div>
+              <div class="field">
+                <label for="last-name">Last name</label>
+                <input id="last-name" name="lastName" type="text" autocomplete="family-name" placeholder="Dela Cruz" maxlength="80">
+              </div>
+              <div class="field">
+                <label for="middle-name">Middle name <span class="optional-label">Optional</span></label>
+                <input id="middle-name" name="middleName" type="text" autocomplete="additional-name" placeholder="(optional)" maxlength="80">
+              </div>
             </div>
-            <div class="field">
-              <label for="password">Password</label>
+            <div class="field" id="username-field">
+              <label for="username" id="username-label">Username</label>
+              <input id="username" name="username" type="text" autocomplete="username" placeholder="Enter your username" maxlength="24" required>
+            </div>
+            <div class="field" id="email-field" hidden>
+              <label for="email">Email address</label>
+              <input id="email" name="email" type="email" autocomplete="email" placeholder="juandelacruz@example.com" aria-describedby="email-status">
+              <span class="email-status" id="email-status" role="status" aria-live="polite" hidden></span>
+            </div>
+            <div class="field" id="password-field">
+              <label for="password" id="password-label">Password</label>
               <div class="password-wrap">
-                <input id="password" name="password" type="password" autocomplete="current-password" placeholder="At least 6 characters" required>
+                <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Password" required>
                 <button class="password-toggle" type="button" data-toggle-password="password">Show</button>
+              </div>
+              <div class="password-meta">
+                <p class="password-requirement" id="password-requirement">At least 8 characters</p>
+                <button class="forgot-inline" type="button" id="forgot-bottom">Forgot password?</button>
+              </div>
+              <div class="password-strength" id="password-strength" data-strength="weak" hidden aria-live="polite">
+                <div class="password-strength-top"><span>Password strength</span><strong id="password-strength-label">Weak</strong></div>
+                <div class="password-strength-meter" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+                <p class="password-strength-advice" id="password-strength-advice"></p>
               </div>
             </div>
             <div class="field" id="confirm-field" hidden>
-              <label for="confirm-password">Confirm password</label>
+              <label for="confirm-password" id="confirm-label">Confirm password</label>
               <div class="password-wrap">
-                <input id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" placeholder="Repeat your password">
+                <input id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" placeholder="Confirm password">
                 <button class="password-toggle" type="button" data-toggle-password="confirm-password">Show</button>
               </div>
             </div>
@@ -293,7 +509,13 @@
             <button class="submit-button" id="submit-button" type="submit">Sign in <svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
           </form>
 
-          <div class="form-footer"><span id="switch-copy">Don’t have an account yet?</span> <button type="button" id="switch-button">Create account</button><span class="footer-divider" id="footer-divider"> · </span><button class="forgot-placeholder" type="button" id="forgot-bottom">Forgot password?</button></div>
+          <div class="recovery-complete" id="recovery-complete" role="status" aria-live="polite" hidden>
+            <div class="recovery-complete-icon" aria-hidden="true" id="recovery-complete-icon"></div>
+            <h3 id="recovery-complete-title"></h3>
+            <p id="recovery-complete-copy"></p>
+          </div>
+
+          <div class="form-footer" id="form-footer"><span id="switch-copy">Don’t have an account yet?</span> <button type="button" id="switch-button">Create account</button></div>
         </div>
       </section>
     </main>
@@ -304,20 +526,45 @@
       <div class="success-icon" aria-hidden="true"></div>
       <h2 id="success-title">You’re ready to study.</h2>
       <p id="success-copy">Your account is set up. Jump into your workspace and start your next reviewer.</p>
-      <button type="button" id="continue-button">Continue to workspace <svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
+      <div class="redirect-status" role="status" aria-live="polite"><span class="redirect-spinner" aria-hidden="true"></span><span>Opening your workspace…</span></div>
+    </div>
+  </div>
+
+  <div class="success-backdrop" id="signout-modal" role="alertdialog" aria-modal="true" aria-labelledby="signout-title" aria-describedby="signout-copy" hidden>
+    <div class="signout-modal">
+      <div class="signout-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/></svg>
+      </div>
+      <h2 id="signout-title">You’ve been signed out.</h2>
+      <p id="signout-copy">Your session has ended. Please sign in again to continue.</p>
+      <button class="signout-confirm" id="signout-confirm" type="button">Okay</button>
+    </div>
+  </div>
+
+  <div class="success-backdrop" id="reset-link-modal" role="alertdialog" aria-modal="true" aria-labelledby="reset-link-title" aria-describedby="reset-link-copy" hidden>
+    <div class="signout-modal">
+      <div class="signout-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      </div>
+      <h2 id="reset-link-title">Reset link has expired</h2>
+      <p id="reset-link-copy">This link is expired, invalid, or has already been used. Please request a new password reset link to continue.</p>
+      <button class="signout-confirm" id="reset-link-confirm" type="button">Got it!</button>
     </div>
   </div>
 
   <div class="auth-loading-backdrop" id="auth-loading" role="status" aria-live="polite" hidden>
     <div class="auth-loading-card">
-      <img class="auth-loading-mascot" src="csm-mascot.png" alt="">
+      <img class="auth-loading-mascot" src="assets/images/csm-mascot.png" alt="">
       <h2 id="loading-title">Logging you in…</h2>
       <p id="loading-copy">Checking your account and preparing your workspace.</p>
       <div class="auth-loading-dots" aria-hidden="true"><i></i><i></i><i></i></div>
     </div>
   </div>
 
+  <script src="api.js?v=1.33"></script>
   <script>
+    // Retained only as migration history; the following browser-only demo auth is intentionally disabled.
+    if (false) {
     const params = new URLSearchParams(window.location.search);
     let mode = params.get('mode') === 'register' ? 'register' : 'signin';
     const form = document.getElementById('auth-form');
@@ -328,7 +575,6 @@
     const confirmInput = document.getElementById('confirm-password');
     const authMeta = document.getElementById('auth-meta');
     const forgotBottom = document.getElementById('forgot-bottom');
-    const footerDivider = document.getElementById('footer-divider');
     const errorBox = document.getElementById('form-error');
     const submitButton = document.getElementById('submit-button');
     const switchCopy = document.getElementById('switch-copy');
@@ -353,7 +599,6 @@
       confirmInput.required = isRegister;
       authMeta.hidden = isRegister;
       forgotBottom.hidden = isRegister;
-      footerDivider.hidden = isRegister;
       submitButton.innerHTML = `${isRegister ? 'Create account' : 'Sign in'} ${arrowSvg}`;
       switchCopy.textContent = isRegister ? 'Already have an account?' : 'Don’t have an account yet?';
       switchButton.textContent = isRegister ? 'Sign in' : 'Create account';
@@ -379,12 +624,7 @@
     }
 
     function readLocalAccount() {
-      try {
-        const account = JSON.parse(window.localStorage.getItem('csm-account') || 'null');
-        return account && typeof account === 'object' ? account : null;
-      } catch (error) {
-        return null;
-      }
+      return null;
     }
 
     function showLoading(titleText, copyText) {
@@ -396,6 +636,13 @@
 
     function showSuccess(titleText, copyText, buttonText, action) {
       successAction = action;
+      if (action === 'workspace') {
+        showLoading('You’re signed in.', 'Loading your workspace…');
+        window.setTimeout(() => {
+          window.location.href = 'index.html?screen=home';
+        }, 450);
+        return;
+      }
       document.getElementById('success-title').textContent = titleText;
       document.getElementById('success-copy').textContent = copyText;
       document.getElementById('continue-button').innerHTML = `${buttonText} ${arrowSvg}`;
@@ -411,9 +658,6 @@
       input.type = visible ? 'password' : 'text';
       button.textContent = visible ? 'Show' : 'Hide';
     }));
-    forgotBottom.addEventListener('click', () => {
-      showError('Password recovery will be available once the account service is connected.');
-    });
     form.addEventListener('submit', event => {
       event.preventDefault();
       return;
@@ -433,11 +677,6 @@
       submitButton.innerHTML = 'Opening your workspace…';
       window.setTimeout(() => {
         const displayName = username;
-        try {
-          const savedProfile = JSON.parse(window.localStorage.getItem('csm-profile') || '{}');
-          window.localStorage.setItem('csm-profile', JSON.stringify({ ...savedProfile, displayName: savedProfile.displayName || displayName, username: displayName }));
-          window.localStorage.setItem('csm-auth-session', JSON.stringify({ username: displayName, signedInAt: Date.now() }));
-        } catch (error) {}
         document.getElementById('success-copy').textContent = mode === 'register' ? 'Your account is set up. Jump into your workspace and start your next reviewer.' : 'You’re signed in. Jump back into your workspace and keep your momentum going.';
         successModal.hidden = false;
         submitButton.disabled = false;
@@ -467,11 +706,6 @@
       if (mode === 'register') {
         showLoading('Creating your account…', 'Saving your study profile so you can sign in securely.');
         window.setTimeout(() => {
-          try {
-            window.localStorage.setItem('csm-account', JSON.stringify({ username, password, createdAt: Date.now() }));
-            const savedProfile = JSON.parse(window.localStorage.getItem('csm-profile') || '{}');
-            window.localStorage.setItem('csm-profile', JSON.stringify({ ...savedProfile, displayName: username, username }));
-          } catch (error) {}
           submitButton.disabled = false;
           form.reset();
           usernameInput.value = username;
@@ -489,16 +723,6 @@
       showLoading('Logging you in…', 'Checking your account and preparing your workspace.');
       window.setTimeout(() => {
         const signedInAt = Date.now();
-        try {
-          const savedProfile = JSON.parse(window.localStorage.getItem('csm-profile') || '{}');
-          window.localStorage.setItem('csm-profile', JSON.stringify({ ...savedProfile, displayName: username, username }));
-          window.localStorage.setItem('csm-auth-session', JSON.stringify({ username, signedInAt }));
-          if (remember) {
-            window.localStorage.setItem('csm-remembered-session', JSON.stringify({ username, signedInAt, expiresAt: signedInAt + (30 * 24 * 60 * 60 * 1000) }));
-          } else {
-            window.localStorage.removeItem('csm-remembered-session');
-          }
-        } catch (error) {}
         submitButton.disabled = false;
         showSuccess('You’re signed in.', 'Your workspace is ready. Continue when you’re ready to study.', 'Continue to workspace', 'workspace');
       }, 900);
@@ -516,13 +740,426 @@
       window.location.href = 'index.html?screen=home';
     });
 
-    try {
-      const remembered = JSON.parse(window.localStorage.getItem('csm-remembered-session') || 'null');
-      if (mode === 'signin' && remembered && remembered.expiresAt > Date.now()) window.location.href = 'index.html?screen=home';
-      if (remembered && remembered.expiresAt <= Date.now()) window.localStorage.removeItem('csm-remembered-session');
-    } catch (error) {}
-
     setMode(mode, false, false);
+    }
+  </script>
+  <script>
+    // Replace the legacy demo handlers above: credentials now travel only to the PHP API.
+    if (false) (() => {
+      const oldForm = document.getElementById('auth-form');
+      const form = oldForm.cloneNode(true);
+      oldForm.replaceWith(form);
+      const byId = id => document.getElementById(id);
+      let mode = new URLSearchParams(location.search).get('mode') === 'register' ? 'register' : 'signin';
+      const error = byId('form-error'), submit = byId('submit-button');
+      const success = byId('success-modal'), loading = byId('auth-loading');
+      const arrow = '<svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
+      const setMode = value => {
+        mode = value;
+        const register = mode === 'register';
+        byId('form-title').textContent = register ? 'Create Your Account' : 'Log in to your account';
+        byId('form-description').textContent = register ? 'Build reviewers, play timed quizzes, and keep your study space private.' : 'Pick up where your next focused study session starts.';
+        byId('username-label').textContent = 'Username';
+        byId('confirm-field').hidden = !register;
+        byId('confirm-password').required = register;
+        byId('email-field').hidden = !register;
+        byId('email').required = register;
+        byId('auth-meta').hidden = register;
+        byId('forgot-bottom').hidden = register;
+        byId('submit-button').innerHTML = `${register ? 'Create account' : 'Sign in'} ${arrow}`;
+        byId('switch-copy').textContent = register ? 'Already have an account?' : 'Don’t have an account yet?';
+        byId('switch-button').textContent = register ? 'Sign in' : 'Create account';
+        document.querySelectorAll('[data-mode-button]').forEach(button => {
+          button.classList.toggle('is-active', button.dataset.modeButton === mode);
+          button.setAttribute('aria-selected', String(button.dataset.modeButton === mode));
+        });
+        error.hidden = true;
+        history.replaceState({}, '', `login.html?mode=${mode}`);
+      };
+      const showError = message => { error.textContent = message; error.hidden = false; };
+      document.querySelectorAll('[data-mode-button]').forEach(button => button.addEventListener('click', () => setMode(button.dataset.modeButton)));
+      byId('switch-button').addEventListener('click', () => setMode(mode === 'signin' ? 'register' : 'signin'));
+      document.querySelectorAll('[data-toggle-password]').forEach(button => button.addEventListener('click', () => {
+        const input = byId(button.dataset.togglePassword), visible = input.type === 'text';
+        input.type = visible ? 'password' : 'text'; button.textContent = visible ? 'Show' : 'Hide';
+      }));
+      form.addEventListener('submit', async event => {
+        event.preventDefault(); if (submit.disabled) return;
+        const data = new FormData(form), username = String(data.get('username') || '').trim();
+        const password = String(data.get('password') || ''), email = String(data.get('email') || '').trim();
+        if (!username) return showError('Enter your username.');
+        if (password.length < 8) return showError('Your password needs at least 8 characters.');
+        if (mode === 'register' && password !== String(data.get('confirmPassword') || '')) return showError('Your passwords do not match yet.');
+        if (mode === 'register' && !email) return showError('Enter a valid email address.');
+        submit.disabled = true; error.hidden = true; loading.hidden = false;
+        byId('loading-title').textContent = mode === 'register' ? 'Creating your account…' : 'Logging you in…';
+        byId('loading-copy').textContent = mode === 'register' ? 'Saving your profile securely.' : 'Checking your account and loading your workspace.';
+        try {
+          await CSM.api('auth/session');
+          if (mode === 'register') {
+            await CSM.api('auth/register', 'POST', { username, email, password });
+            loading.hidden = true;
+            setMode('signin'); form.reset(); byId('username').value = username;
+            showError('Account created. Sign in with your new credentials.');
+            return;
+          }
+          await CSM.api('auth/login', 'POST', { username, password, remember: data.get('remember') === 'on' });
+          loading.hidden = true; byId('success-title').textContent = 'You’re signed in.';
+          byId('success-copy').textContent = 'Your workspace is ready. Loading your saved reviewers…';
+          success.hidden = false;
+          window.setTimeout(() => location.replace('index.html?screen=home'), 1200);
+        } catch (failure) { loading.hidden = true; showError(failure.message); }
+        finally { submit.disabled = false; }
+      });
+      setMode(mode);
+      CSM.api('auth/session').then(session => { if (session.authenticated) location.replace('index.html?screen=home'); }).catch(() => {});
+    })();
+  </script>
+  <script>
+    (() => {
+      const oldForm = document.getElementById('auth-form');
+      const form = oldForm.cloneNode(true);
+      oldForm.replaceWith(form);
+      const byId = id => document.getElementById(id);
+      const params = new URLSearchParams(location.search);
+      const adminRequested = params.get('next') === 'admin';
+      const fragment = new URLSearchParams(location.hash.slice(1));
+      let resetToken = params.get('mode') === 'reset' ? (fragment.get('token') || '') : '';
+      let mode = ['register', 'forgot', 'reset'].includes(params.get('mode')) ? params.get('mode') : 'signin';
+      const commonPasswords = new Set(['12345678', '123456789', '1234567890', 'password', 'password1', 'password123', 'qwerty123', 'qwerty12345', '11111111', '00000000', '87654321', 'admin123', 'abc12345', 'iloveyou', 'letmein', 'welcome1', 'monkey123', 'dragon123', 'football1', 'baseball1']);
+      const looksLikeKeyboardSmash = value => {
+        const compact = String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        return /(.)\1{3,}/.test(compact) || /^(.{1,3})\1{2,}$/.test(compact)
+          || /qwerty|asdf|zxcv|poiuy|lkjh|mnbv|qazwsx|1234|4321|123456|654321|abcd|dcba/.test(compact);
+      };
+      const looksLikeUsernameSmash = value => {
+        const compact = String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        return /^(.)\1{3,}$/.test(compact)
+          || /^(qwerty|asdf|zxcv|poiuy|lkjh|mnbv|qazwsx|abcdef|fedcba)[0-9]*$/.test(compact);
+      };
+      const validPersonName = value => {
+        const name = String(value || '').trim().normalize('NFC');
+        return name.length > 0 && name.length <= 80
+          && /^[\p{L}][\p{L}\p{M} .'\u2019-]*$/u.test(name)
+          && !looksLikeKeyboardSmash(name);
+      };
+      const predictablePassword = value => {
+        const password = String(value || '');
+        const compact = password.toLowerCase().replace(/[^a-z0-9]/g, '');
+        const score = (password.length >= 8 ? 1 : 0)
+          + (password.length >= 12 ? 1 : 0)
+          + (password.length >= 16 ? 1 : 0)
+          + (/[a-z]/.test(password) ? 1 : 0)
+          + (/[A-Z]/.test(password) ? 1 : 0)
+          + (/[0-9]/.test(password) ? 1 : 0)
+          + (/[^A-Za-z0-9]/.test(password) ? 1 : 0);
+        return commonPasswords.has(password.trim().toLowerCase())
+          || commonPasswords.has(compact)
+          || looksLikeKeyboardSmash(password)
+          || score < 3;
+      };
+      const measurePassword = value => {
+        const password = String(value || '');
+        if (!password) return { strength: '', label: '', advice: '' };
+        const common = commonPasswords.has(password.trim().toLowerCase());
+        let score = 0;
+        if (password.length >= 8) score++;
+        if (password.length >= 12) score++;
+        if (password.length >= 16) score++;
+        if (/[a-z]/.test(password)) score++;
+        if (/[A-Z]/.test(password)) score++;
+        if (/\d/.test(password)) score++;
+        if (/[^A-Za-z0-9]/.test(password)) score++;
+        if (common) score = 0;
+        const strength = common || password.length < 8 || score <= 2 ? 'weak' : score <= 4 ? 'fair' : score <= 6 ? 'good' : 'strong';
+        const advice = common ? 'This password is commonly used. Choose a less predictable one.'
+          : strength === 'weak' ? 'Try 12 or more characters and mix letters, numbers, or symbols.'
+          : strength === 'fair' ? 'Add more length or another character type to strengthen it.'
+          : strength === 'good' ? 'Good. A longer, less predictable passphrase can make it stronger.'
+          : 'Strong password. Keep it unique to this account.';
+        return { strength, label: strength[0].toUpperCase() + strength.slice(1), advice };
+      };
+      const updatePasswordStrength = () => {
+        const value = byId('password').value;
+        const strength = byId('password-strength');
+        const result = measurePassword(value);
+        const showStrength = ['register', 'reset'].includes(mode) && Boolean(value);
+        strength.hidden = !showStrength;
+        if (showStrength) {
+          strength.dataset.strength = result.strength;
+          byId('password-strength-label').textContent = result.label;
+          byId('password-strength-advice').textContent = result.advice;
+        }
+      };
+      const updateEmailStatus = () => {
+        const input = byId('email');
+        const status = byId('email-status');
+        const value = input.value.trim();
+        const relevant = mode === 'register' || mode === 'forgot';
+        if (!relevant || !value) {
+          status.hidden = true;
+          status.textContent = '';
+          input.removeAttribute('aria-invalid');
+          status.classList.remove('is-invalid', 'is-valid');
+          return;
+        }
+        const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+        status.hidden = false;
+        status.textContent = valid ? 'Email format looks valid.' : 'Enter a valid email address.';
+        status.classList.toggle('is-valid', valid);
+        status.classList.toggle('is-invalid', !valid);
+        input.setAttribute('aria-invalid', String(!valid));
+      };
+      const error = byId('form-error');
+      const submit = byId('submit-button');
+      const loading = byId('auth-loading');
+      const complete = byId('recovery-complete');
+      const arrow = '<svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
+      const signoutModal = byId('signout-modal');
+      const resetLinkModal = byId('reset-link-modal');
+      const signoutNotices = {
+        idle_timeout: ['Session timed out', 'You were signed out after 20 minutes of inactivity. Please sign in again to continue.'],
+        'another-tab': ['Signed out of this tab', 'Your account was signed in from another tab, so this tab was signed out.'],
+        session_replaced: ['Signed out on this device', 'Your account was signed in on a different device or browser tab, so this session was signed out. If this was not you, change your password.'],
+        signed_out: ['You’ve been signed out', 'Your session ended securely. Sign in again whenever you’re ready.'],
+        session_ended: ['Session ended', 'Your session is no longer active. Please sign in again to continue.']
+      };
+      const signoutNotice = signoutNotices[params.get('reason')] || null;
+
+      const formCopy = document.querySelector('.form-copy');
+      let modeAnimationTimer = 0;
+      const setMode = (nextMode, updateUrl = true, animate = true) => {
+        mode = nextMode;
+        const register = mode === 'register';
+        const signin = mode === 'signin';
+        const forgot = mode === 'forgot';
+        const reset = mode === 'reset';
+        const regular = signin || register;
+        const finished = mode === 'recovery-sent' || mode === 'reset-complete';
+        byId('name-fields').hidden = !register;
+        byId('first-name').required = register;
+        byId('last-name').required = register;
+        form.classList.toggle('is-register', register);
+        byId('form-title').textContent = register ? 'Create Your Account' : signin ? 'Log in to your account' : forgot ? 'Reset your password' : reset ? 'Choose a new password' : mode === 'recovery-sent' ? 'Check your email' : 'Password updated';
+        byId('form-description').textContent = register ? 'Build reviewers, play timed quizzes, and keep your study space private.' : signin ? 'Pick up where your next focused study session starts.' : forgot ? 'Enter the email address linked to your account.' : reset ? 'Choose a new password for your Co-StudyMaxx account.' : '';
+        byId('panel-top').hidden = !regular;
+        byId('username-field').hidden = !(signin || register);
+        byId('username').required = signin || register;
+        byId('username-label').textContent = 'Username';
+        byId('email-field').hidden = !(register || forgot);
+        byId('email').required = register || forgot;
+        updateEmailStatus();
+        byId('password-field').hidden = !(signin || register || reset);
+        byId('password').required = signin || register || reset;
+        byId('password').autocomplete = register || reset ? 'new-password' : 'current-password';
+        byId('password-label').textContent = reset ? 'New password' : 'Password';
+        updatePasswordStrength();
+        byId('password').placeholder = reset ? 'New password' : 'Password';
+        byId('confirm-field').hidden = !(register || reset);
+        byId('confirm-password').required = register || reset;
+        byId('confirm-label').textContent = reset ? 'Confirm new password' : 'Confirm password';
+        byId('auth-meta').hidden = !signin;
+        byId('back-to-signin').hidden = mode !== 'forgot';
+        byId('form-footer').hidden = !regular;
+        formCopy.classList.toggle('is-forgot', forgot);
+        form.hidden = finished;
+        complete.hidden = !finished;
+        if (finished) {
+          byId('recovery-complete-title').textContent = mode === 'recovery-sent' ? 'Check your inbox' : 'Your password is updated';
+          byId('recovery-complete-copy').textContent = mode === 'recovery-sent'
+            ? 'If an account exists for that email and email delivery is configured, password reset instructions will be sent. Links are valid for 30 minutes.'
+            : 'You can now sign in using your new password. Other signed-in sessions have been ended.';
+        }
+        submit.hidden = finished;
+        byId('switch-copy').textContent = regular ? (register ? 'Already have an account?' : 'Don’t have an account yet?') : (forgot ? 'Remember your password?' : '');
+        byId('switch-button').textContent = regular ? (register ? 'Sign in' : 'Create account') : 'Sign in';
+        byId('switch-button').setAttribute('aria-label', regular ? (register ? 'Switch to sign in' : 'Create an account') : 'Return to sign in');
+        byId('forgot-bottom').hidden = !signin;
+        submit.innerHTML = `${register ? 'Create account' : signin ? 'Sign in' : forgot ? 'Send reset link' : 'Update password'} ${arrow}`;
+        document.querySelectorAll('[data-mode-button]').forEach(button => {
+          const active = regular && button.dataset.modeButton === mode;
+          button.classList.toggle('is-active', active);
+          button.setAttribute('aria-selected', String(active));
+        });
+        error.hidden = true;
+        error.classList.remove('is-success');
+        document.title = `${reset ? 'Reset password' : forgot || mode === 'recovery-sent' ? 'Forgot password' : register ? 'Create account' : 'Sign in'} · Co-StudyMaxx`;
+        if (updateUrl) history.replaceState({}, '', `login.html?mode=${mode === 'recovery-sent' ? 'forgot' : mode === 'reset-complete' ? 'signin' : mode}`);
+        if (animate && regular && formCopy) {
+          window.clearTimeout(modeAnimationTimer);
+          formCopy.classList.remove('is-switching');
+          void formCopy.offsetWidth;
+          formCopy.classList.add('is-switching');
+          modeAnimationTimer = window.setTimeout(() => formCopy.classList.remove('is-switching'), 520);
+        }
+      };
+      const showError = (message, isSuccess = false) => {
+        error.textContent = message;
+        error.classList.toggle('is-success', isSuccess);
+        error.hidden = false;
+      };
+      const showResetLinkModal = () => {
+        resetLinkModal.hidden = false;
+        requestAnimationFrame(() => byId('reset-link-confirm').focus());
+      };
+
+      document.querySelectorAll('[data-mode-button]').forEach(button => button.addEventListener('click', () => {
+        if (button.dataset.modeButton !== mode) {
+          form.reset();
+          setMode(button.dataset.modeButton);
+        }
+      }));
+      byId('switch-button').addEventListener('click', () => {
+        form.reset();
+        if (mode === 'signin') setMode('register');
+        else if (mode === 'register') setMode('signin');
+        else { resetToken = ''; setMode('signin'); }
+      });
+      byId('forgot-bottom').addEventListener('click', () => { form.reset(); setMode('forgot'); });
+      byId('back-to-signin').addEventListener('click', () => { form.reset(); resetToken = ''; setMode('signin'); });
+      byId('signout-confirm').addEventListener('click', () => {
+        signoutModal.hidden = true;
+        const cleanUrl = new URL(location.href);
+        cleanUrl.searchParams.delete('reason');
+        history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+        if (mode === 'signin') byId('username').focus();
+      });
+      byId('reset-link-confirm').addEventListener('click', () => {
+        resetLinkModal.hidden = true;
+        resetToken = '';
+        location.replace('login.html?mode=signin');
+      });
+      document.querySelectorAll('[data-toggle-password]').forEach(button => button.addEventListener('click', () => {
+        const input = byId(button.dataset.togglePassword), visible = input.type === 'text';
+        input.type = visible ? 'password' : 'text';
+        button.textContent = visible ? 'Show' : 'Hide';
+      }));
+      form.addEventListener('input', () => {
+        updatePasswordStrength();
+        updateEmailStatus();
+        if (!error.hidden) {
+          error.hidden = true;
+          error.textContent = '';
+          error.classList.remove('is-success');
+        }
+      });
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (submit.disabled) return;
+        const data = new FormData(form);
+        const username = String(data.get('username') || '').trim();
+        const firstName = String(data.get('firstName') || '').trim();
+        const middleName = String(data.get('middleName') || '').trim();
+        const lastName = String(data.get('lastName') || '').trim();
+        const email = String(data.get('email') || '').trim();
+        const password = String(data.get('password') || '');
+        const confirmation = String(data.get('confirmPassword') || '');
+        if ((mode === 'signin' || mode === 'register') && !username) return showError('Enter your username.');
+        if ((mode === 'signin' || mode === 'register') && !/^[A-Za-z0-9_]{3,24}$/.test(username)) return showError('Enter a username with 3–24 letters, numbers, or underscores.');
+        if (mode === 'register' && looksLikeUsernameSmash(username)) return showError('Choose a username without repeated characters or keyboard sequences.');
+        if (mode === 'register' && !validPersonName(firstName)) return showError('Enter a valid first name using letters, spaces, apostrophes, periods, or hyphens.');
+        if (mode === 'register' && !validPersonName(lastName)) return showError('Enter a valid last name using letters, spaces, apostrophes, periods, or hyphens.');
+        if (mode === 'register' && middleName && !validPersonName(middleName)) return showError('Enter a valid middle name or leave it blank.');
+        if ((mode === 'register' || mode === 'forgot') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showError('Enter a valid email address.');
+        if ((mode === 'signin' || mode === 'register' || mode === 'reset') && password.length < 8) return showError('Your password needs at least 8 characters.');
+        if (mode === 'register' && predictablePassword(password)) return showError('Choose a less predictable password. Mix character types and avoid common words, repeated characters, or keyboard sequences.');
+        if ((mode === 'register' || mode === 'reset') && password !== confirmation) return showError('Your passwords do not match yet.');
+        if (mode === 'reset' && !/^[a-f0-9]{64}$/.test(resetToken)) return showError('This reset link is invalid or incomplete. Request a new password reset link.');
+
+        submit.disabled = true;
+        error.hidden = true;
+        loading.hidden = false;
+        byId('loading-title').textContent = mode === 'register' ? 'Creating your account…' : mode === 'forgot' ? 'Sending reset instructions…' : mode === 'reset' ? 'Updating your password…' : 'Logging you in…';
+        byId('loading-copy').textContent = mode === 'forgot' ? 'Preparing your secure recovery request.' : mode === 'reset' ? 'Verifying your reset link securely.' : mode === 'register' ? 'Saving your profile securely.' : 'Checking your account and loading your workspace.';
+        try {
+          // This anonymous session GET supplies the CSRF token used by public write endpoints.
+          await CSM.api('auth/session');
+          if (mode === 'register') {
+            await CSM.api('auth/register', 'POST', { username, email, password, firstName, middleName, lastName });
+            loading.hidden = true;
+            form.reset();
+            setMode('signin');
+            byId('username').value = username;
+            showError('Account created. Sign in with your new credentials.', true);
+            return;
+          }
+          if (mode === 'forgot') {
+            await CSM.api('auth/password/request', 'POST', { email });
+            loading.hidden = true;
+            form.reset();
+            setMode('recovery-sent');
+            return;
+          }
+          if (mode === 'reset') {
+            await CSM.api('auth/password/reset', 'POST', { token: resetToken, newPassword: password, confirmPassword: confirmation });
+            resetToken = '';
+            loading.hidden = true;
+            form.reset();
+            setMode('reset-complete');
+            return;
+          }
+          await CSM.api('auth/login', 'POST', { username, password, remember: data.get('remember') === 'on' });
+          loading.hidden = true;
+          byId('success-title').textContent = 'You’re signed in.';
+          byId('success-copy').textContent = 'Your workspace is ready. Loading your saved reviewers…';
+          byId('success-modal').hidden = false;
+          window.setTimeout(() => location.replace(adminRequested ? 'admin' : 'index.html?screen=home'), 1200);
+        } catch (failure) {
+          loading.hidden = true;
+          const failureMessage = failure.message || 'The request could not be completed. Please try again.';
+          if (mode === 'reset' && /reset link/i.test(failureMessage) && /(invalid|expired|already been used|already been|used)/i.test(failureMessage)) {
+            resetToken = '';
+            showResetLinkModal();
+          } else {
+            showError(failureMessage);
+          }
+        } finally { submit.disabled = false; }
+      });
+
+      const initialMode = mode;
+      setMode(mode, false, false);
+      if (signoutNotice) {
+        byId('signout-title').textContent = signoutNotice[0];
+        byId('signout-copy').textContent = signoutNotice[1];
+        signoutModal.hidden = false;
+        requestAnimationFrame(() => byId('signout-confirm').focus());
+      }
+      if (initialMode === 'reset') {
+        // The token remains in memory for this page only and is removed from visible browser history.
+        history.replaceState({}, '', 'login.html?mode=reset');
+        loading.hidden = false;
+        byId('loading-title').textContent = 'Checking reset link…';
+        byId('loading-copy').textContent = 'Verifying that this one-time link is still active.';
+        if (!/^[a-f0-9]{64}$/.test(resetToken)) {
+          loading.hidden = true;
+          showResetLinkModal();
+        } else {
+          CSM.api('auth/session')
+            .then(() => CSM.api('auth/password/validate', 'POST', { token: resetToken }))
+            .then(result => {
+              loading.hidden = true;
+              if (mode !== 'reset') return;
+              if (result.valid) {
+                byId('password').focus();
+              } else {
+                resetToken = '';
+                showResetLinkModal();
+              }
+            })
+            .catch(() => {
+              loading.hidden = true;
+              if (mode !== 'reset') return;
+              byId('reset-link-title').textContent = 'Could not verify reset link';
+              byId('reset-link-copy').textContent = 'We couldn’t confirm that this link is still active. Please sign in and request a new password reset link.';
+              resetToken = '';
+              showResetLinkModal();
+            });
+        }
+      }
+      CSM.api('auth/session').then(session => {
+        if (session.authenticated && mode !== 'reset') location.replace(adminRequested && ['admin', 'superadmin'].includes(session.profile?.role) ? 'admin' : 'index.html?screen=home');
+      }).catch(() => {});
+    })();
   </script>
 </body>
 </html>
